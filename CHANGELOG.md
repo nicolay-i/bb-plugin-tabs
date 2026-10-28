@@ -2,6 +2,12 @@
 
 All notable changes to Chat Tabs are documented here.
 
+## Unreleased
+
+### Added
+
+- Mark the open chat in the subthread menu, and every nested submenu on the path to it, so the selected subthread stands out among similarly named siblings.
+
 ## 0.1.16
 
 ### Added

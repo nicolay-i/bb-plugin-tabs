@@ -19,6 +19,8 @@ interface ThreadChildrenMenuProps {
   workingCount: number;
   hasUnread?: boolean;
   locale?: PluginLocale;
+  /** The open chat: marked in the menu, with every submenu on its path. */
+  currentThreadId?: string | null;
   onOpen: (thread: TabCandidate) => void;
   controllerRef?: Ref<ThreadChildrenMenuHandle>;
 }
@@ -34,6 +36,7 @@ export function ThreadChildrenMenu({
   workingCount,
   hasUnread = false,
   locale = "en",
+  currentThreadId = null,
   onOpen,
   controllerRef,
 }: ThreadChildrenMenuProps) {
@@ -98,6 +101,21 @@ export function ThreadChildrenMenu({
       title: node.title ?? t("Untitled"),
     });
   };
+  const currentPath = new Set<string>();
+  const findCurrent = (nodes: readonly ChildThreadNode[]): boolean =>
+    nodes.some((node) => {
+      if (node.threadId === currentThreadId) return true;
+      if (!findCurrent(node.children)) return false;
+      currentPath.add(node.threadId);
+      return true;
+    });
+  if (open && currentThreadId !== null) findCurrent(children);
+  const current = (node: ChildThreadNode) =>
+    node.threadId === currentThreadId
+      ? "page"
+      : currentPath.has(node.threadId)
+        ? "location"
+        : undefined;
   const label = (node: ChildThreadNode) => node.title ?? t("Untitled");
   const itemLabel = (node: ChildThreadNode) => {
     const status = chatStatusFor(node, locale);
@@ -139,6 +157,8 @@ export function ThreadChildrenMenu({
           key={node.threadId}
           className="bb-chat-tabs-child-item"
           data-thread-id={node.threadId}
+          data-current={current(node)}
+          aria-current={current(node)}
           aria-label={itemLabel(node)}
           onSelect={() => choose(node)}
         >
@@ -149,6 +169,8 @@ export function ThreadChildrenMenu({
           <DropdownMenu.SubTrigger
             className="bb-chat-tabs-child-item"
             data-thread-id={node.threadId}
+            data-current={current(node)}
+            aria-current={current(node)}
             aria-label={itemLabel(node)}
             onClick={(event) => {
               // Touch users can tap the arrow to expand, or the title to open the chat.

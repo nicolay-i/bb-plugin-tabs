@@ -3160,6 +3160,7 @@ function ChatTabsOverlay() {
                             controllerRef={active ? currentChildMenu : undefined}
                             title={title}
                             locale={locale}
+                            currentThreadId={context.threadId}
                             children={childTree.children}
                             workingCount={childTree.workingCount}
                             hasUnread={childTree.hasUnread}

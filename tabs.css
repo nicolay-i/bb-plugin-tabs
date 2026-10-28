@@ -2304,6 +2304,14 @@ body[data-bb-chat-tabs-layout~="split"] #bb-chat-tabs-overlay {
   color: var(--accent-foreground, var(--foreground));
 }
 
+.bb-chat-tabs-child-item[data-current="page"]:not([data-highlighted]) {
+  background: var(--muted);
+}
+
+.bb-chat-tabs-child-item[data-current] .bb-chat-tabs-child-title {
+  font-weight: 600;
+}
+
 .bb-chat-tabs-child-copy {
   display: flex;
   flex-direction: column;

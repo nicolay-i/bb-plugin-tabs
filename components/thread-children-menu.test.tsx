@@ -43,6 +43,31 @@ describe("Subthread menu", () => {
     expect(onOpen).toHaveBeenCalledWith({ threadId: "Calm", projectId: "proj_api", title: "Calm" });
   });
 
+  it("marks the open chat and every submenu on its path", async () => {
+    render(
+      <ThreadChildrenMenu
+        title="Root"
+        currentThreadId="Grandchild"
+        children={[child("Parent", [child("Grandchild"), child("Cousin")]), child("Sibling")]}
+        workingCount={0}
+        onOpen={vi.fn()}
+      />,
+    );
+    openMenu();
+    const parent = await screen.findByRole("menuitem", { name: /Parent/ });
+    expect(parent.getAttribute("aria-current")).toBe("location");
+    expect(screen.getByRole("menuitem", { name: "Sibling" }).hasAttribute("aria-current")).toBe(
+      false,
+    );
+    fireEvent.keyDown(parent, { key: "ArrowRight" });
+    const grandchild = await screen.findByRole("menuitem", { name: "Grandchild" });
+    expect(grandchild.getAttribute("aria-current")).toBe("page");
+    expect(grandchild.dataset.current).toBe("page");
+    expect(screen.getByRole("menuitem", { name: "Cousin" }).hasAttribute("aria-current")).toBe(
+      false,
+    );
+  });
+
   it("opens recursive side menus by keyboard and selects the grandchild", async () => {
     const onOpen = vi.fn();
     render(

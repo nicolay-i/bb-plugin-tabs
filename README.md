@@ -42,7 +42,8 @@ This README and the plugin overview are the English publication guides. Addition
   descendants; calm branches show the bare button. Hover or click it to see all
   available direct children; nested side menus reveal deeper descendants, where
   unread subthreads keep their dots. Select a title to open that subthread as the
-  normal preview tab. Keyboard navigation and separate touch expansion arrows
+  normal preview tab. The open chat is highlighted, and every submenu on the way
+  to it is bold, so a selected nested subthread is easy to find. Keyboard navigation and separate touch expansion arrows
   are supported; archived branches are excluded.
 - **Create a chat from the strip.** A fixed plus outside the horizontal scroller opens BB's native composer with the prompt focused. Hover for 300 ms to see projects with tabs in the current workspace first, then other recently active projects, ordered by activity within each group. **More** reveals the next 15 on click or after another 300 ms of hover. Choosing a project preselects it in the composer.
 - **Try tab appearance locally.** The General/Appearance settings tabs offer a six-color palette and a searchable project alias/color manager with autocomplete, editing, and confirmed removal from the appearance list only. Strip titles can show `[alias] Title`; a tab's context menu overrides its inherited project color or restores inheritance. Appearance is shared across workspaces, without renaming native projects/chats or changing pins.
