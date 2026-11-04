@@ -467,6 +467,132 @@ describe("Chat Tabs", () => {
     },
   );
 
+  it.each([true, false])(
+    "excludes pinned identities from date reads in tree/flat menus and search (%s)",
+    async (tree) => {
+      const state: TabsState = {
+        version: 1,
+        entries: [
+          { threadId: "date_root", projectId: "p", title: "Date root", pinned: true, openedAt: 1 },
+          {
+            threadId: "date_child",
+            projectId: "p",
+            title: "Date child",
+            parentThreadId: "date_root",
+            pinned: true,
+            openedAt: 2,
+          },
+        ],
+      };
+      const history: TabHistoryState = {
+        version: 1,
+        entries: [
+          {
+            threadId: "date_history",
+            projectId: "p",
+            title: "Date history",
+            parentThreadId: "date_root",
+            visitedAt: 1,
+          },
+          { threadId: "date_other_pin", projectId: "p", title: "Date other pin", visitedAt: 2 },
+        ],
+      };
+      const reads: string[] = [];
+      vi.stubGlobal(
+        "IntersectionObserver",
+        class {
+          constructor(private callback: IntersectionObserverCallback) {}
+          observe(target: Element) {
+            this.callback(
+              [{ target, isIntersecting: true } as IntersectionObserverEntry],
+              this as unknown as IntersectionObserver,
+            );
+          }
+          unobserve() {}
+          disconnect() {}
+        },
+      );
+      try {
+        const slot = renderSlot<{}, typeof rpcContract>(
+          app.appOverlays[0]!,
+          {},
+          {
+            settings: { showChatListAsTree: tree },
+            context: { projectId: "p", threadId: "date_root" },
+            sidebarThreads: {
+              projects: [{ id: "p", name: "Project", isPersonal: false }],
+              threads: state.entries.map((e) =>
+                sidebarThread(e.threadId, e.projectId, e.title, {
+                  parentThreadId: e.parentThreadId ?? null,
+                }),
+              ),
+            },
+            rpc: {
+              tabs_list: () => ({ state, history }),
+              tabs_sync_activity: () => ({ state }),
+              tabs_pinned_ids: () => ({
+                threadIds: ["date_root", "date_child", "date_other_pin"],
+                stateRevision: 0,
+              }),
+              tabs_pinned_list: () => ({
+                entries: [
+                  ...state.entries,
+                  {
+                    threadId: "date_other_pin",
+                    projectId: "p",
+                    title: "Date other pin",
+                    pinned: true,
+                    openedAt: 1,
+                  },
+                ],
+                stateRevision: 0,
+              }),
+              tabs_last_message: ({ threadId }) => {
+                reads.push(threadId);
+                return { timestamp: 1700000000123 };
+              },
+              tabs_search: () => ({ candidates: [] }),
+            },
+          },
+        );
+        await slot.findByRole("button", { name: "Date root" });
+        fireEvent.pointerDown(slot.getByRole("button", { name: "Open chat list" }), {
+          button: 0,
+          ctrlKey: false,
+        });
+        const root = await slot.findByRole("menuitem", { name: /Date root/ });
+        await waitFor(() =>
+          expect(slot.inspection.rpcCalls.some((call) => call.method === "tabs_pinned_ids")).toBe(
+            true,
+          ),
+        );
+        expect(root.querySelector("[data-thread-date]")).toBeNull();
+        if (tree) fireEvent.keyDown(root, { key: "ArrowRight" });
+        const historyItem = await slot.findByRole("menuitem", { name: /Date history/ });
+        await waitFor(() => expect(historyItem.querySelector("time")).not.toBeNull());
+        expect(reads).toEqual(["date_history"]);
+        fireEvent.change(
+          slot.getByRole("searchbox", { name: "Search chats by title or project" }),
+          { target: { value: "Date" } },
+        );
+        await waitFor(() =>
+          expect(
+            slot
+              .getByRole("menuitem", { name: /Date other pin/ })
+              .querySelector("[data-thread-date]"),
+          ).toBeNull(),
+        );
+        expect(
+          slot.getByRole("menuitem", { name: /Date child/ }).querySelector("[data-thread-date]"),
+        ).toBeNull();
+        expect(reads).toEqual(["date_history"]);
+      } finally {
+        cleanup();
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+
   it("distinguishes subthreads in tabs, pins, history, and remote search without marking roots", async () => {
     const state: TabsState = {
       version: 1,

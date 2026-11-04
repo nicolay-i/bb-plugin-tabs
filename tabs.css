@@ -980,6 +980,18 @@ body:is(body, #bb-chat-tabs-overlay)[data-bb-chat-tabs-layout~="no-overflow"] {
   gap: 0.5rem;
 }
 
+.bb-chat-tabs-last-message {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  line-height: 0.875rem;
+}
+
+.bb-chat-tabs-last-message:empty {
+  display: none;
+}
+
 .bb-chat-tabs-list-menu-title,
 .bb-chat-tabs-list-menu-project,
 .bb-chat-tabs-list-menu-status,

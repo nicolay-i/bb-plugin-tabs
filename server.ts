@@ -1,5 +1,6 @@
 import { defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
 import { randomUUID } from "node:crypto";
+import { createLastMessageReader } from "./lib/last-message";
 import { LANGUAGE_OPTIONS } from "./lib/languages";
 import { SETTINGS } from "./lib/settings";
 import {
@@ -121,7 +122,20 @@ const workflowActiveRunsResponseSchema = z
   .passthrough();
 
 export const rpcContract = defineRpcContract({
+  tabs_last_message: {
+    input: z.object({ threadId: tabCandidateSchema.shape.threadId }).strict(),
+    output: z.object({ timestamp: z.number().nullable() }).strict(),
+  },
   tabs_workspaces_list: { input: z.null(), output: workspaceListOutput },
+  tabs_pinned_ids: {
+    input: z.null(),
+    output: z
+      .object({
+        threadIds: z.array(tabCandidateSchema.shape.threadId).max(2000),
+        stateRevision: stateRevisionSchema,
+      })
+      .strict(),
+  },
   tabs_pinned_list: {
     input: z.null(),
     output: z
@@ -425,6 +439,24 @@ export default async function plugin(bb: BbPluginApi) {
     "experimental_thread.events",
   ] as const)
     bb.events.on(event, ({ thread }) => updateSidechat(thread));
+
+  const lastMessages = createLastMessageReader(bb.sdk, (threadId) => {
+    bb.realtime.publish("tabs-last-message-changed", { threadId });
+  });
+  for (const event of [
+    "experimental_thread.events",
+    "thread.active",
+    "thread.idle",
+    "thread.failed",
+    "thread.deleted",
+  ] as const) {
+    bb.events.on(event, (payload) => {
+      lastMessages.invalidate(
+        payload.thread.id,
+        "sequence" in payload ? payload.sequence : undefined,
+      );
+    });
+  }
 
   const db = bb.storage.database();
   bb.storage.migrate(db, [
@@ -911,9 +943,25 @@ export default async function plugin(bb: BbPluginApi) {
   });
 
   bb.rpc.register(rpcContract, {
+    async tabs_last_message({ threadId }) {
+      return { timestamp: await lastMessages.read(threadId) };
+    },
     tabs_workspaces_list: async () => {
       await mutationTail;
       return catalogResult(await readWorkspaces());
+    },
+    tabs_pinned_ids: async () => {
+      await mutationTail;
+      const collection = await readWorkspaces();
+      // Identity exclusion needs persisted pins, not reconciliation or thread/history reads.
+      const threadIds = [
+        ...new Set(
+          collection.workspaces.flatMap((workspace) =>
+            workspace.state.entries.filter((entry) => entry.pinned).map((entry) => entry.threadId),
+          ),
+        ),
+      ];
+      return { threadIds, stateRevision: collection.revision };
     },
     tabs_pinned_list: async () => {
       const { collection } = await reconcileTrackedThreadAvailability(

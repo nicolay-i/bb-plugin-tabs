@@ -31,6 +31,7 @@ import type {
 import type { rpcContract } from "./server";
 import type { PluginRpcResult } from "@get-bb/plugin-sdk";
 import { chatStatusFor } from "./lib/chat-status";
+import { LastMessageDate, LastMessageDates } from "./components/last-message-date";
 import {
   DEFAULT_WORKSPACE_ID,
   WORKSPACES_CHANGED_CHANNEL,
@@ -1636,22 +1637,34 @@ function ChatTabsOverlay() {
     context.threadId !== null &&
     workspaceSelectionStore().getSnapshot().workspaces.length > 1;
   const [workspacePins, setWorkspacePins] = useState<TabEntry[]>([]);
+  const [workspacePinsReady, setWorkspacePinsReady] = useState(false);
+  const [datePinnedIds, setDatePinnedIds] = useState<string[]>([]);
+  const loadWorkspacePins = includeWorkspacePins || (tabListMenuOpen && showTabsOnCurrentLayout);
   const [pinsRevision, setPinsRevision] = useState(0);
   const pinsRevisionRef = useRef(0);
   const pinsConnection = useRealtimeConnectionState();
   useEffect(() => {
-    if (!includeWorkspacePins || pinsConnection !== "connected") return;
+    if (!loadWorkspacePins || pinsConnection !== "connected") return;
     let cancelled = false;
+    setWorkspacePinsReady(false);
     const load = async (retry = true): Promise<void> => {
       try {
-        const result = await resolveRpcRef.current.call("tabs_pinned_list", null);
+        const result = includeWorkspacePins
+          ? await resolveRpcRef.current
+              .call("tabs_pinned_list", null)
+              .then((data) => ({ ...data, threadIds: data.entries.map((entry) => entry.threadId) }))
+          : await resolveRpcRef.current
+              .call("tabs_pinned_ids", null)
+              .then((data) => ({ ...data, entries: null }));
         if (cancelled) return;
         if (result.stateRevision < pinsRevisionRef.current) {
           if (retry) await load(false);
           return;
         }
         pinsRevisionRef.current = result.stateRevision;
-        setWorkspacePins(result.entries);
+        if (result.entries !== null) setWorkspacePins(result.entries);
+        setDatePinnedIds(result.threadIds);
+        setWorkspacePinsReady(true);
       } catch (cause) {
         if (!cancelled) toast.error(workspaceErrorMessage(locale, cause));
       }
@@ -1660,7 +1673,7 @@ function ChatTabsOverlay() {
     return () => {
       cancelled = true;
     };
-  }, [includeWorkspacePins, pinsConnection, pinsRevision, locale]);
+  }, [includeWorkspacePins, loadWorkspacePins, pinsConnection, pinsRevision, locale]);
   useRealtime(WORKSPACE_MEMBERSHIPS_CHANGED_CHANNEL, (payload) => {
     const parsed = stateRevisionSchema.safeParse(payload);
     if (
@@ -1670,9 +1683,13 @@ function ChatTabsOverlay() {
     )
       return;
     pinsRevisionRef.current = parsed.data;
-    if (includeWorkspacePins) setPinsRevision(parsed.data);
+    if (loadWorkspacePins) setPinsRevision(parsed.data);
   });
   const pinnedMenuTabs = useMemo(() => tabs.filter((tab) => tab.entry.pinned), [tabs]);
+  const datePinnedThreadIds = useMemo(
+    () => new Set([...pinnedMenuTabs.map((tab) => tab.entry.threadId), ...datePinnedIds]),
+    [pinnedMenuTabs, datePinnedIds],
+  );
   const historyMenuTabs = useMemo(() => {
     const pinnedIds = new Set(pinnedMenuTabs.map((tab) => tab.entry.threadId));
     const presented = buildPresentedHistoryTabs(
@@ -2623,6 +2640,7 @@ function ChatTabsOverlay() {
             <span className="bb-chat-tabs-list-menu-project" title={tab.projectName}>
               {tab.projectName}
             </span>
+            <LastMessageDate threadId={tab.entry.threadId} locale={locale} />
             {unavailableLabel !== null ? (
               <span className="bb-chat-tabs-list-menu-unavailable-label" title={unavailableLabel}>
                 {unavailableLabel}
@@ -2690,204 +2708,209 @@ function ChatTabsOverlay() {
 
   const tabListSwitcher = tabListMenuHasNavigation ? (
     <div className="bb-chat-tabs-list-switcher" data-position={tabListButtonPosition}>
-      <DropdownMenu.Root
-        dir={locale === "ar" ? "rtl" : "ltr"}
-        modal={false}
-        open={tabListMenuOpen}
-        onOpenChange={(open) => {
-          if (open) listOpenedByHoverRef.current = false;
-          setTabListMenuOpen(open);
-          if (!open) {
-            clearListHoverTimers();
-            clearHistoryMoreTimer();
-          }
-        }}
+      <LastMessageDates
+        open={tabListMenuOpen && workspacePinsReady}
+        pinnedThreadIds={datePinnedThreadIds}
       >
-        <DropdownMenu.Trigger asChild>
-          <button
-            type="button"
-            className="bb-chat-tabs-list-trigger"
-            aria-label={t("Open chat list")}
-            title={t("Open tab list")}
-            onPointerDown={(event) => {
-              if (event.button !== 0 || event.ctrlKey) return;
-              // The first click latches a hover-open menu instead of toggling it closed.
-              if (tabListMenuOpen && listOpenedByHoverRef.current) event.preventDefault();
-              listOpenedByHoverRef.current = false;
+        <DropdownMenu.Root
+          dir={locale === "ar" ? "rtl" : "ltr"}
+          modal={false}
+          open={tabListMenuOpen}
+          onOpenChange={(open) => {
+            if (open) listOpenedByHoverRef.current = false;
+            setTabListMenuOpen(open);
+            if (!open) {
               clearListHoverTimers();
-            }}
-            onPointerEnter={(event) => enterTabListMenu(event.pointerType)}
-            onPointerLeave={(event) => leaveTabListMenu(event.pointerType)}
-            onPointerCancel={clearListHoverTimers}
-          >
-            <Icon name="ListView" className="bb-chat-tabs-list-icon" aria-hidden />
-          </button>
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content
-            lang={locale}
-            id="bb-chat-tabs-menu-content"
-            className="bb-chat-tabs-list-menu"
-            aria-label={t("Open chat list")}
-            side="bottom"
-            align={tabListButtonPosition === "right" ? "end" : "start"}
-            sideOffset={6}
-            collisionPadding={8}
-            onInteractOutside={(event) => {
-              // Trigger clicks are handled by its own toggle/latch logic, not dismissal.
-              if (
-                event.target instanceof Element &&
-                event.target.closest(".bb-chat-tabs-list-trigger")
-              ) {
-                event.preventDefault();
-              }
-            }}
-            onCloseAutoFocus={(event) => {
-              if (listOpenedByHoverRef.current) event.preventDefault();
-            }}
-            onPointerDown={() => {
-              listOpenedByHoverRef.current = false;
-              clearListHoverTimers();
-            }}
-            onPointerEnter={(event) => enterTabListMenu(event.pointerType)}
-            onPointerLeave={(event) => leaveTabListMenu(event.pointerType)}
-          >
-            <div className="bb-chat-tabs-list-menu-search">
-              <Icon name="Search" className="bb-chat-tabs-list-menu-search-icon" aria-hidden />
-              <input
-                ref={searchInputRef}
-                type="search"
-                className="bb-chat-tabs-list-menu-search-input"
-                aria-label={t("Search chats by title or project")}
-                aria-controls="bb-chat-tabs-menu-content"
-                aria-activedescendant={
-                  selectedSearchIndex >= 0 && selectedSearchIndex < navigableMenuTabs.length
-                    ? `bb-chat-tabs-search-result-${selectedSearchIndex}`
-                    : undefined
-                }
-                placeholder={t("Search chats or projects...")}
-                value={tabSearch}
-                onChange={(event) => {
-                  setTabSearch(event.target.value);
-                  setSelectedSearchIndex(-1);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape" || event.nativeEvent.isComposing) return;
-                  event.stopPropagation();
-                  if (
-                    event.key === (locale === "ar" ? "ArrowLeft" : "ArrowRight") &&
-                    !searchActive &&
-                    showChatListAsTree
-                  ) {
-                    event.preventDefault();
-                    const index = selectedSearchIndex < 0 ? 0 : selectedSearchIndex;
-                    document.getElementById(`bb-chat-tabs-search-result-${index}`)?.focus();
-                    return;
-                  }
-                  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                    event.preventDefault();
-                    setSelectedSearchIndex((current) =>
-                      navigableMenuTabs.length === 0
-                        ? -1
-                        : current < 0
-                          ? event.key === "ArrowDown"
-                            ? 0
-                            : navigableMenuTabs.length - 1
-                          : event.key === "ArrowDown"
-                            ? (current + 1) % navigableMenuTabs.length
-                            : (current - 1 + navigableMenuTabs.length) % navigableMenuTabs.length,
-                    );
-                  } else if (event.key === "Enter" && navigableMenuTabs.length > 0) {
-                    event.preventDefault();
-                    const result = navigableMenuTabs[selectedSearchIndex] ?? navigableMenuTabs[0];
-                    if (result !== undefined) {
-                      setTabListMenuOpen(false);
-                      openThread({
-                        threadId: result.entry.threadId,
-                        projectId: result.entry.projectId,
-                        title: result.title,
-                      });
-                    }
-                  }
-                }}
-              />
-            </div>
-            {searchActive ? (
-              <DropdownMenu.Group
-                id="bb-chat-tabs-search-results"
-                className="bb-chat-tabs-list-menu-search-results"
-                aria-label={t("Search results")}
-                aria-busy={searchPending}
-              >
-                {searchResults.length > 0 ? (
-                  searchResults.map((tab) => renderTabListMenuItem(tab))
-                ) : (
-                  <span className="bb-chat-tabs-list-menu-search-empty">
-                    {t(searchPending ? "Search chats..." : "No matching chats")}
-                  </span>
-                )}
-              </DropdownMenu.Group>
-            ) : null}
-            {!searchActive && displayedPinnedTabs.length > 0 ? (
-              <DropdownMenu.Group className="bb-chat-tabs-list-menu-group">
-                <DropdownMenu.Label className="bb-chat-tabs-list-menu-group-label">
-                  {t("Pinned")}
-                </DropdownMenu.Label>
-                {displayedPinnedTabs.map(renderMenuTab)}
-              </DropdownMenu.Group>
-            ) : null}
-            {!searchActive && visibleHistoryMenuTabs.length > 0 ? (
-              <DropdownMenu.Group className="bb-chat-tabs-list-menu-group">
-                <DropdownMenu.Label className="bb-chat-tabs-list-menu-group-label">
-                  {t("History")}
-                </DropdownMenu.Label>
-                {visibleHistoryMenuTabs.map((tab, index) => (
-                  <Fragment key={tab.entry.threadId}>
-                    {index > 0 && index % HISTORY_MENU_PAGE_SIZE === 0 ? (
-                      <DropdownMenu.Separator
-                        className="bb-chat-tabs-list-menu-history-page-separator"
-                        aria-label={t("Next history page")}
-                      />
-                    ) : null}
-                    {renderMenuTab(tab)}
-                  </Fragment>
-                ))}
-              </DropdownMenu.Group>
-            ) : null}
-            {!searchActive && hasMoreHistory ? (
-              <DropdownMenu.Item
-                className="bb-chat-tabs-list-menu-more"
-                data-pending={historyMorePending ? "true" : "false"}
-                aria-label={t("Show {count} more history chats", {
-                  count: Math.min(
-                    HISTORY_MENU_PAGE_SIZE,
-                    displayedHistoryTabs.length - visibleHistoryMenuTabs.length,
-                  ),
-                })}
-                onPointerEnter={(event) => {
-                  if (event.pointerType === "mouse") scheduleHistoryMore();
-                }}
-                onPointerMove={preserveChatSearchFocus}
-                onPointerLeave={(event) => {
-                  preserveChatSearchFocus(event);
-                  clearHistoryMoreTimer();
-                }}
-                onPointerCancel={clearHistoryMoreTimer}
-                onSelect={(event) => {
+              clearHistoryMoreTimer();
+            }
+          }}
+        >
+          <DropdownMenu.Trigger asChild>
+            <button
+              type="button"
+              className="bb-chat-tabs-list-trigger"
+              aria-label={t("Open chat list")}
+              title={t("Open tab list")}
+              onPointerDown={(event) => {
+                if (event.button !== 0 || event.ctrlKey) return;
+                // The first click latches a hover-open menu instead of toggling it closed.
+                if (tabListMenuOpen && listOpenedByHoverRef.current) event.preventDefault();
+                listOpenedByHoverRef.current = false;
+                clearListHoverTimers();
+              }}
+              onPointerEnter={(event) => enterTabListMenu(event.pointerType)}
+              onPointerLeave={(event) => leaveTabListMenu(event.pointerType)}
+              onPointerCancel={clearListHoverTimers}
+            >
+              <Icon name="ListView" className="bb-chat-tabs-list-icon" aria-hidden />
+            </button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              lang={locale}
+              id="bb-chat-tabs-menu-content"
+              className="bb-chat-tabs-list-menu"
+              aria-label={t("Open chat list")}
+              side="bottom"
+              align={tabListButtonPosition === "right" ? "end" : "start"}
+              sideOffset={6}
+              collisionPadding={8}
+              onInteractOutside={(event) => {
+                // Trigger clicks are handled by its own toggle/latch logic, not dismissal.
+                if (
+                  event.target instanceof Element &&
+                  event.target.closest(".bb-chat-tabs-list-trigger")
+                ) {
                   event.preventDefault();
-                  clearHistoryMoreTimer();
-                  loadMoreHistory();
-                }}
-              >
-                <span>{t("More")}</span>
-                <span className="bb-chat-tabs-list-menu-more-count">
-                  {displayedHistoryTabs.length - visibleHistoryMenuTabs.length}
-                </span>
-              </DropdownMenu.Item>
-            ) : null}
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+                }
+              }}
+              onCloseAutoFocus={(event) => {
+                if (listOpenedByHoverRef.current) event.preventDefault();
+              }}
+              onPointerDown={() => {
+                listOpenedByHoverRef.current = false;
+                clearListHoverTimers();
+              }}
+              onPointerEnter={(event) => enterTabListMenu(event.pointerType)}
+              onPointerLeave={(event) => leaveTabListMenu(event.pointerType)}
+            >
+              <div className="bb-chat-tabs-list-menu-search">
+                <Icon name="Search" className="bb-chat-tabs-list-menu-search-icon" aria-hidden />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  className="bb-chat-tabs-list-menu-search-input"
+                  aria-label={t("Search chats by title or project")}
+                  aria-controls="bb-chat-tabs-menu-content"
+                  aria-activedescendant={
+                    selectedSearchIndex >= 0 && selectedSearchIndex < navigableMenuTabs.length
+                      ? `bb-chat-tabs-search-result-${selectedSearchIndex}`
+                      : undefined
+                  }
+                  placeholder={t("Search chats or projects...")}
+                  value={tabSearch}
+                  onChange={(event) => {
+                    setTabSearch(event.target.value);
+                    setSelectedSearchIndex(-1);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" || event.nativeEvent.isComposing) return;
+                    event.stopPropagation();
+                    if (
+                      event.key === (locale === "ar" ? "ArrowLeft" : "ArrowRight") &&
+                      !searchActive &&
+                      showChatListAsTree
+                    ) {
+                      event.preventDefault();
+                      const index = selectedSearchIndex < 0 ? 0 : selectedSearchIndex;
+                      document.getElementById(`bb-chat-tabs-search-result-${index}`)?.focus();
+                      return;
+                    }
+                    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                      event.preventDefault();
+                      setSelectedSearchIndex((current) =>
+                        navigableMenuTabs.length === 0
+                          ? -1
+                          : current < 0
+                            ? event.key === "ArrowDown"
+                              ? 0
+                              : navigableMenuTabs.length - 1
+                            : event.key === "ArrowDown"
+                              ? (current + 1) % navigableMenuTabs.length
+                              : (current - 1 + navigableMenuTabs.length) % navigableMenuTabs.length,
+                      );
+                    } else if (event.key === "Enter" && navigableMenuTabs.length > 0) {
+                      event.preventDefault();
+                      const result = navigableMenuTabs[selectedSearchIndex] ?? navigableMenuTabs[0];
+                      if (result !== undefined) {
+                        setTabListMenuOpen(false);
+                        openThread({
+                          threadId: result.entry.threadId,
+                          projectId: result.entry.projectId,
+                          title: result.title,
+                        });
+                      }
+                    }
+                  }}
+                />
+              </div>
+              {searchActive ? (
+                <DropdownMenu.Group
+                  id="bb-chat-tabs-search-results"
+                  className="bb-chat-tabs-list-menu-search-results"
+                  aria-label={t("Search results")}
+                  aria-busy={searchPending}
+                >
+                  {searchResults.length > 0 ? (
+                    searchResults.map((tab) => renderTabListMenuItem(tab))
+                  ) : (
+                    <span className="bb-chat-tabs-list-menu-search-empty">
+                      {t(searchPending ? "Search chats..." : "No matching chats")}
+                    </span>
+                  )}
+                </DropdownMenu.Group>
+              ) : null}
+              {!searchActive && displayedPinnedTabs.length > 0 ? (
+                <DropdownMenu.Group className="bb-chat-tabs-list-menu-group">
+                  <DropdownMenu.Label className="bb-chat-tabs-list-menu-group-label">
+                    {t("Pinned")}
+                  </DropdownMenu.Label>
+                  {displayedPinnedTabs.map(renderMenuTab)}
+                </DropdownMenu.Group>
+              ) : null}
+              {!searchActive && visibleHistoryMenuTabs.length > 0 ? (
+                <DropdownMenu.Group className="bb-chat-tabs-list-menu-group">
+                  <DropdownMenu.Label className="bb-chat-tabs-list-menu-group-label">
+                    {t("History")}
+                  </DropdownMenu.Label>
+                  {visibleHistoryMenuTabs.map((tab, index) => (
+                    <Fragment key={tab.entry.threadId}>
+                      {index > 0 && index % HISTORY_MENU_PAGE_SIZE === 0 ? (
+                        <DropdownMenu.Separator
+                          className="bb-chat-tabs-list-menu-history-page-separator"
+                          aria-label={t("Next history page")}
+                        />
+                      ) : null}
+                      {renderMenuTab(tab)}
+                    </Fragment>
+                  ))}
+                </DropdownMenu.Group>
+              ) : null}
+              {!searchActive && hasMoreHistory ? (
+                <DropdownMenu.Item
+                  className="bb-chat-tabs-list-menu-more"
+                  data-pending={historyMorePending ? "true" : "false"}
+                  aria-label={t("Show {count} more history chats", {
+                    count: Math.min(
+                      HISTORY_MENU_PAGE_SIZE,
+                      displayedHistoryTabs.length - visibleHistoryMenuTabs.length,
+                    ),
+                  })}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") scheduleHistoryMore();
+                  }}
+                  onPointerMove={preserveChatSearchFocus}
+                  onPointerLeave={(event) => {
+                    preserveChatSearchFocus(event);
+                    clearHistoryMoreTimer();
+                  }}
+                  onPointerCancel={clearHistoryMoreTimer}
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    clearHistoryMoreTimer();
+                    loadMoreHistory();
+                  }}
+                >
+                  <span>{t("More")}</span>
+                  <span className="bb-chat-tabs-list-menu-more-count">
+                    {displayedHistoryTabs.length - visibleHistoryMenuTabs.length}
+                  </span>
+                </DropdownMenu.Item>
+              ) : null}
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+      </LastMessageDates>
     </div>
   ) : null;
 

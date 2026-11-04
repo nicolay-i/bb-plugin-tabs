@@ -18,6 +18,50 @@ async function loadPlugin() {
 }
 
 describe("Chat Tabs", () => {
+  it("reads message event timestamps on demand and invalidates without reading histories", async () => {
+    const list = vi.fn(async () => []);
+    const host = createFakePluginHost({ pluginId: "tabs", sdk: { threads: { events: { list } } } });
+    loadedHosts.push(host);
+    await plugin(host.bb);
+    await host.bb.storage.kv.set("tabs.state.v1", {
+      version: 1,
+      entries: [{ threadId: "pin_only", projectId: "p", title: "Pin", pinned: true, openedAt: 1 }],
+    });
+    expect((await host.harness.behavior.callRpc("tabs_pinned_ids", null)).threadIds).toEqual([
+      "pin_only",
+    ]);
+    expect(host.harness.inspection.sdk.callsTo("threads.get")).toHaveLength(0);
+    expect(list).not.toHaveBeenCalled();
+    const thread = makeThreadResponse({ id: "thr_date" });
+    await host.harness.behavior.emitThreadEvent("experimental_thread.events", {
+      thread,
+      sequence: 12,
+    });
+    await host.harness.behavior.emitThreadEvent("thread.failed", { thread, error: "failed" });
+    expect(list).not.toHaveBeenCalled();
+    expect(
+      host.harness.inspection.realtimeSignals.filter(
+        (signal) => signal.channel === "tabs-last-message-changed",
+      ),
+    ).toHaveLength(0);
+    expect(
+      await host.harness.behavior.callRpc("tabs_last_message", { threadId: "thr_date" }),
+    ).toEqual({ timestamp: null });
+    await host.harness.behavior.emitThreadEvent("experimental_thread.events", {
+      thread,
+      sequence: 13,
+    });
+    await host.harness.behavior.emitThreadEvent("experimental_thread.events", {
+      thread,
+      sequence: 14,
+    });
+    expect(
+      host.harness.inspection.realtimeSignals
+        .filter((signal) => signal.channel === "tabs-last-message-changed")
+        .map((signal) => signal.payload),
+    ).toEqual([{ threadId: "thr_date" }]);
+    expect(list).toHaveBeenCalledTimes(1);
+  });
   it("tracks hidden sidechat forks by source, keeps parallel work, and clears terminal activity", async () => {
     const first = makeThreadResponse({
       id: "side_a",
