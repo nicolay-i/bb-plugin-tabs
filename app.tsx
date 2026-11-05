@@ -1637,34 +1637,22 @@ function ChatTabsOverlay() {
     context.threadId !== null &&
     workspaceSelectionStore().getSnapshot().workspaces.length > 1;
   const [workspacePins, setWorkspacePins] = useState<TabEntry[]>([]);
-  const [workspacePinsReady, setWorkspacePinsReady] = useState(false);
-  const [datePinnedIds, setDatePinnedIds] = useState<string[]>([]);
-  const loadWorkspacePins = includeWorkspacePins || (tabListMenuOpen && showTabsOnCurrentLayout);
   const [pinsRevision, setPinsRevision] = useState(0);
   const pinsRevisionRef = useRef(0);
   const pinsConnection = useRealtimeConnectionState();
   useEffect(() => {
-    if (!loadWorkspacePins || pinsConnection !== "connected") return;
+    if (!includeWorkspacePins || pinsConnection !== "connected") return;
     let cancelled = false;
-    setWorkspacePinsReady(false);
     const load = async (retry = true): Promise<void> => {
       try {
-        const result = includeWorkspacePins
-          ? await resolveRpcRef.current
-              .call("tabs_pinned_list", null)
-              .then((data) => ({ ...data, threadIds: data.entries.map((entry) => entry.threadId) }))
-          : await resolveRpcRef.current
-              .call("tabs_pinned_ids", null)
-              .then((data) => ({ ...data, entries: null }));
+        const result = await resolveRpcRef.current.call("tabs_pinned_list", null);
         if (cancelled) return;
         if (result.stateRevision < pinsRevisionRef.current) {
           if (retry) await load(false);
           return;
         }
         pinsRevisionRef.current = result.stateRevision;
-        if (result.entries !== null) setWorkspacePins(result.entries);
-        setDatePinnedIds(result.threadIds);
-        setWorkspacePinsReady(true);
+        setWorkspacePins(result.entries);
       } catch (cause) {
         if (!cancelled) toast.error(workspaceErrorMessage(locale, cause));
       }
@@ -1673,7 +1661,7 @@ function ChatTabsOverlay() {
     return () => {
       cancelled = true;
     };
-  }, [includeWorkspacePins, loadWorkspacePins, pinsConnection, pinsRevision, locale]);
+  }, [includeWorkspacePins, pinsConnection, pinsRevision, locale]);
   useRealtime(WORKSPACE_MEMBERSHIPS_CHANGED_CHANNEL, (payload) => {
     const parsed = stateRevisionSchema.safeParse(payload);
     if (
@@ -1683,13 +1671,9 @@ function ChatTabsOverlay() {
     )
       return;
     pinsRevisionRef.current = parsed.data;
-    if (loadWorkspacePins) setPinsRevision(parsed.data);
+    if (includeWorkspacePins) setPinsRevision(parsed.data);
   });
   const pinnedMenuTabs = useMemo(() => tabs.filter((tab) => tab.entry.pinned), [tabs]);
-  const datePinnedThreadIds = useMemo(
-    () => new Set([...pinnedMenuTabs.map((tab) => tab.entry.threadId), ...datePinnedIds]),
-    [pinnedMenuTabs, datePinnedIds],
-  );
   const historyMenuTabs = useMemo(() => {
     const pinnedIds = new Set(pinnedMenuTabs.map((tab) => tab.entry.threadId));
     const presented = buildPresentedHistoryTabs(
@@ -2708,10 +2692,7 @@ function ChatTabsOverlay() {
 
   const tabListSwitcher = tabListMenuHasNavigation ? (
     <div className="bb-chat-tabs-list-switcher" data-position={tabListButtonPosition}>
-      <LastMessageDates
-        open={tabListMenuOpen && workspacePinsReady}
-        pinnedThreadIds={datePinnedThreadIds}
-      >
+      <LastMessageDates open={tabListMenuOpen}>
         <DropdownMenu.Root
           dir={locale === "ar" ? "rtl" : "ltr"}
           modal={false}

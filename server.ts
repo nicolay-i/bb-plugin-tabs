@@ -127,15 +127,6 @@ export const rpcContract = defineRpcContract({
     output: z.object({ timestamp: z.number().nullable() }).strict(),
   },
   tabs_workspaces_list: { input: z.null(), output: workspaceListOutput },
-  tabs_pinned_ids: {
-    input: z.null(),
-    output: z
-      .object({
-        threadIds: z.array(tabCandidateSchema.shape.threadId).max(2000),
-        stateRevision: stateRevisionSchema,
-      })
-      .strict(),
-  },
   tabs_pinned_list: {
     input: z.null(),
     output: z
@@ -949,19 +940,6 @@ export default async function plugin(bb: BbPluginApi) {
     tabs_workspaces_list: async () => {
       await mutationTail;
       return catalogResult(await readWorkspaces());
-    },
-    tabs_pinned_ids: async () => {
-      await mutationTail;
-      const collection = await readWorkspaces();
-      // Identity exclusion needs persisted pins, not reconciliation or thread/history reads.
-      const threadIds = [
-        ...new Set(
-          collection.workspaces.flatMap((workspace) =>
-            workspace.state.entries.filter((entry) => entry.pinned).map((entry) => entry.threadId),
-          ),
-        ),
-      ];
-      return { threadIds, stateRevision: collection.revision };
     },
     tabs_pinned_list: async () => {
       const { collection } = await reconcileTrackedThreadAvailability(

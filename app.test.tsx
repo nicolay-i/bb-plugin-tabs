@@ -468,7 +468,7 @@ describe("Chat Tabs", () => {
   );
 
   it.each([true, false])(
-    "excludes pinned identities from date reads in tree/flat menus and search (%s)",
+    "shows message dates for pinned chats in tree/flat menus and search (%s)",
     async (tree) => {
       const state: TabsState = {
         version: 1,
@@ -530,10 +530,6 @@ describe("Chat Tabs", () => {
             rpc: {
               tabs_list: () => ({ state, history }),
               tabs_sync_activity: () => ({ state }),
-              tabs_pinned_ids: () => ({
-                threadIds: ["date_root", "date_child", "date_other_pin"],
-                stateRevision: 0,
-              }),
               tabs_pinned_list: () => ({
                 entries: [
                   ...state.entries,
@@ -561,31 +557,27 @@ describe("Chat Tabs", () => {
           ctrlKey: false,
         });
         const root = await slot.findByRole("menuitem", { name: /Date root/ });
-        await waitFor(() =>
-          expect(slot.inspection.rpcCalls.some((call) => call.method === "tabs_pinned_ids")).toBe(
-            true,
-          ),
-        );
-        expect(root.querySelector("[data-thread-date]")).toBeNull();
+        await waitFor(() => expect(root.querySelector("time")).not.toBeNull());
         if (tree) fireEvent.keyDown(root, { key: "ArrowRight" });
         const historyItem = await slot.findByRole("menuitem", { name: /Date history/ });
         await waitFor(() => expect(historyItem.querySelector("time")).not.toBeNull());
-        expect(reads).toEqual(["date_history"]);
+        await waitFor(() => expect(reads).toContain("date_child"));
         fireEvent.change(
           slot.getByRole("searchbox", { name: "Search chats by title or project" }),
           { target: { value: "Date" } },
         );
         await waitFor(() =>
           expect(
-            slot
-              .getByRole("menuitem", { name: /Date other pin/ })
-              .querySelector("[data-thread-date]"),
-          ).toBeNull(),
+            slot.getByRole("menuitem", { name: /Date other pin/ }).querySelector("time"),
+          ).not.toBeNull(),
         );
         expect(
-          slot.getByRole("menuitem", { name: /Date child/ }).querySelector("[data-thread-date]"),
-        ).toBeNull();
-        expect(reads).toEqual(["date_history"]);
+          slot.getByRole("menuitem", { name: /Date child/ }).querySelector("time"),
+        ).not.toBeNull();
+        expect(new Set(reads)).toEqual(
+          new Set(["date_root", "date_child", "date_history", "date_other_pin"]),
+        );
+        expect(reads).toHaveLength(4);
       } finally {
         cleanup();
         vi.unstubAllGlobals();

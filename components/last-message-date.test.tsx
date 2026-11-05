@@ -57,17 +57,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function Menu({
-  open = true,
-  ids = ["a", "b"],
-  pins = [],
-}: {
-  open?: boolean;
-  ids?: string[];
-  pins?: string[];
-}) {
+function Menu({ open = true, ids = ["a", "b"] }: { open?: boolean; ids?: string[] }) {
   return (
-    <LastMessageDates open={open} pinnedThreadIds={new Set(pins)}>
+    <LastMessageDates open={open}>
       {ids.map((id) => (
         <div key={id} data-row={id}>
           <LastMessageDate threadId={id} locale="ru" />
@@ -79,19 +71,6 @@ function Menu({
 const row = (container: HTMLElement, id: string) => container.querySelector(`[data-row="${id}"]`)!;
 
 describe("lazy menu message dates", () => {
-  it("never observes, shows dates, or reads pinned identities, including re-pinning a cached result", async () => {
-    const view = render(<Menu pins={["a"]} />);
-    expect(row(view.container, "a").querySelector("[data-thread-date]")).toBeNull();
-    expect(observed.has(row(view.container, "a"))).toBe(false);
-    act(() => intersect([...view.container.querySelectorAll("[data-row]")]));
-    await waitFor(() => expect(view.container.querySelector("time")).not.toBeNull());
-    expect(hooks.read.mock.calls).toEqual([[{ threadId: "b" }]]);
-    view.rerender(<Menu pins={["a", "b"]} />);
-    expect(view.container.querySelector("time")).toBeNull();
-    act(() => hooks.signal({ threadId: "b" }));
-    expect(hooks.read).toHaveBeenCalledTimes(1);
-  });
-
   it("does not re-render date cells for no-op observer entries, repeated results, or closed-menu invalidations", async () => {
     const view = render(<Menu ids={["a"]} />);
     act(() => intersect([row(view.container, "a")]));

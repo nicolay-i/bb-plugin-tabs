@@ -12,24 +12,14 @@ import type { rpcContract } from "../server";
 import type { PluginLocale } from "../lib/plugin-locale";
 
 type Result = { timestamp: number | null; error?: string };
-const noPins: ReadonlySet<string> = new Set();
 const Context = createContext<{
   open: boolean;
-  pinnedThreadIds: ReadonlySet<string>;
   dates: ReadonlyMap<string, Result>;
   observe: (element: HTMLElement, threadId: string) => () => void;
 } | null>(null);
 
 /** One observer and two reads at a time for the open menu, including its portals. */
-export function LastMessageDates({
-  open,
-  pinnedThreadIds = noPins,
-  children,
-}: {
-  open: boolean;
-  pinnedThreadIds?: ReadonlySet<string>;
-  children: ReactNode;
-}) {
+export function LastMessageDates({ open, children }: { open: boolean; children: ReactNode }) {
   const rpc = useRpc<typeof rpcContract>();
   const connection = useRealtimeConnectionState();
   const cache = useRef(new Map<string, Result>());
@@ -122,7 +112,6 @@ export function LastMessageDates({
       for (const threadId of new Set(visible.current.values())) {
         if (pending.current.size >= 2) break;
         if (
-          pinnedThreadIds.has(threadId) ||
           pending.current.has(threadId) ||
           (cache.current.has(threadId) && !dirty.current.has(threadId))
         )
@@ -163,11 +152,9 @@ export function LastMessageDates({
       }
     };
     pump.current();
-  }, [open, pinnedThreadIds, rpc, notify]);
+  }, [open, rpc, notify]);
   return (
-    <Context.Provider value={{ open, pinnedThreadIds, dates: cache.current, observe }}>
-      {children}
-    </Context.Provider>
+    <Context.Provider value={{ open, dates: cache.current, observe }}>{children}</Context.Provider>
   );
 }
 
@@ -196,7 +183,7 @@ export function LastMessageDate({ threadId, locale }: { threadId: string; locale
   const context = useContext(Context);
   const ref = useRef<HTMLSpanElement>(null);
   const observe = context?.observe;
-  const enabled = context?.open === true && !context.pinnedThreadIds.has(threadId);
+  const enabled = context?.open === true;
   useEffect(() => {
     if (enabled && ref.current?.parentElement && observe)
       return observe(ref.current.parentElement, threadId);

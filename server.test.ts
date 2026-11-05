@@ -23,15 +23,6 @@ describe("Chat Tabs", () => {
     const host = createFakePluginHost({ pluginId: "tabs", sdk: { threads: { events: { list } } } });
     loadedHosts.push(host);
     await plugin(host.bb);
-    await host.bb.storage.kv.set("tabs.state.v1", {
-      version: 1,
-      entries: [{ threadId: "pin_only", projectId: "p", title: "Pin", pinned: true, openedAt: 1 }],
-    });
-    expect((await host.harness.behavior.callRpc("tabs_pinned_ids", null)).threadIds).toEqual([
-      "pin_only",
-    ]);
-    expect(host.harness.inspection.sdk.callsTo("threads.get")).toHaveLength(0);
-    expect(list).not.toHaveBeenCalled();
     const thread = makeThreadResponse({ id: "thr_date" });
     await host.harness.behavior.emitThreadEvent("experimental_thread.events", {
       thread,
