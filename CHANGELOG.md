@@ -10,6 +10,10 @@ All notable changes to Chat Tabs are documented here.
 - Mark the open chat in the subthread menu, and every nested submenu on the path to it, so the selected subthread stands out among similarly named siblings.
 - Show the last message date for pinned and recent chats in the chat list, search results, and nested menus. Use localized today/yesterday labels and a full timestamp tooltip; dates come from actual user and completed assistant message events, not thread updates or visits.
 
+### Changed
+
+- Animate opening and closing of the tab context menu, the subthread menu, and the rename and project dialogs. Dialogs take focus only after the menu has returned it to the tab; reduced motion disables the animations.
+
 ### Performance
 
 - Prepare normalized chat/project metadata once per search snapshot and reuse it while typing. Rank lightweight candidates before resolving statuses and nested activity for the matching results; reuse the server's normalized snapshot within its existing metadata cache. Preserve ranking, archive filtering, and keyboard order.

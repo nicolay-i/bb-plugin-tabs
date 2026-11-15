@@ -343,15 +343,19 @@ body:is(body, #bb-chat-tabs-overlay)[data-bb-chat-tabs-layout~="no-overflow"] {
   line-height: normal;
   box-shadow: 0 0.75rem 2.5rem color-mix(in oklch, var(--foreground) 14%, transparent);
 }
+.bb-chat-tab-rename-dialog[data-state="open"],
 .bb-chat-tabs-workspace-dialog[data-state="open"] {
   animation: bb-chat-tabs-dialog-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+.bb-chat-tab-rename-dialog[data-state="closed"],
 .bb-chat-tabs-workspace-dialog[data-state="closed"] {
   animation: bb-chat-tabs-dialog-out 120ms ease-in both;
 }
+.bb-chat-tab-rename-overlay[data-state="open"],
 .bb-chat-tabs-workspace-overlay[data-state="open"] {
   animation: bb-chat-tabs-overlay-in 160ms ease-out both;
 }
+.bb-chat-tab-rename-overlay[data-state="closed"],
 .bb-chat-tabs-workspace-overlay[data-state="closed"] {
   animation: bb-chat-tabs-overlay-out 120ms ease-in both;
 }
@@ -393,6 +397,8 @@ body:is(body, #bb-chat-tabs-overlay)[data-bb-chat-tabs-layout~="no-overflow"] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .bb-chat-tab-rename-dialog[data-state],
+  .bb-chat-tab-rename-overlay[data-state],
   .bb-chat-tabs-workspace-dialog[data-state],
   .bb-chat-tabs-workspace-overlay[data-state] {
     animation: none;
@@ -825,7 +831,44 @@ body:is(body, #bb-chat-tabs-overlay)[data-bb-chat-tabs-layout~="no-overflow"] {
   }
 }
 
+.bb-chat-tab-context-menu {
+  transform-origin: var(--radix-context-menu-content-transform-origin, top left);
+}
+.bb-chat-tabs-child-menu {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, top center);
+}
+.bb-chat-tab-context-menu[data-state="open"],
+.bb-chat-tabs-child-menu[data-state="open"] {
+  animation: bb-chat-tabs-pop-in 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.bb-chat-tab-context-menu[data-state="closed"],
+.bb-chat-tabs-child-menu[data-state="closed"] {
+  animation: bb-chat-tabs-pop-out 100ms ease-in both;
+}
+@keyframes bb-chat-tabs-pop-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes bb-chat-tabs-pop-out {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .bb-chat-tab-context-menu[data-state],
+  .bb-chat-tabs-child-menu[data-state],
   .bb-chat-tabs-list-menu[data-state],
   .bb-chat-tabs-new-menu[data-state],
   .bb-chat-tabs-workspace-menu[data-state] {
@@ -1795,7 +1838,8 @@ section:has(> [data-bb-plugin-root][data-bb-plugin="tabs"] > .bb-chat-tabs-homep
   top: 50%;
   left: 50%;
   width: min(24rem, calc(100vw - 2rem));
-  transform: translate(-50%, -50%);
+  /* `translate`, not `transform`: the open/close `scale` must not shift the centre. */
+  translate: -50% -50%;
   padding: 1rem;
   color: var(--popover-foreground, var(--foreground));
   background: var(--popover, var(--background));
