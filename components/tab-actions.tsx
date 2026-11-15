@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import * as ContextMenu from "@radix-ui/react-context-menu";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useSettings } from "@get-bb/plugin-sdk/app";
 import type { TabEntry } from "../lib/tabs-model";
 import type { TabAppearance } from "../lib/tab-appearance";
 import { Icon } from "./ui/icon";
+import { cn } from "../lib/utils";
 import { WorkspaceMembershipOptions } from "./workspace-membership-menu";
 import { translate, type PluginLocale } from "../lib/plugin-locale";
 
@@ -18,6 +19,29 @@ export interface RenameTabTarget {
 export function normalizeTabTitle(value: string): string | null {
   const title = value.trim();
   return title.length > 0 && title.length <= MAX_THREAD_TITLE_LENGTH ? title : null;
+}
+
+export const MAX_PROJECT_NAME_LENGTH = 200;
+const MAX_PROJECT_ALIAS_LENGTH = 32;
+
+export function normalizeProjectName(value: string): string | null {
+  const name = value.trim();
+  return name.length > 0 && name.length <= MAX_PROJECT_NAME_LENGTH ? name : null;
+}
+
+/** Empty clears the alias; the limit mirrors the stored appearance schema. */
+export function normalizeProjectAlias(value: string): string | null {
+  const alias = value.trim();
+  return [...alias].length <= MAX_PROJECT_ALIAS_LENGTH && !/\p{Cc}/u.test(alias) ? alias : null;
+}
+
+/** The tab's project; `name` is set only for a BB project that can be renamed. */
+export interface TabProjectActions {
+  projectId: string;
+  name?: string;
+  onRename: (projectId: string, name: string) => void;
+  onEditAlias: (projectId: string) => void;
+  onSetColor: (projectId: string, color: number | null) => void;
 }
 
 interface TabActionsContextMenuProps {
@@ -35,6 +59,7 @@ interface TabActionsContextMenuProps {
   onMarkUnread: (entry: TabEntry) => void;
   onRename: (target: RenameTabTarget) => void;
   onSetPinned: (entry: TabEntry, pinned: boolean) => void;
+  project?: TabProjectActions;
   title: string;
 }
 
@@ -53,10 +78,12 @@ export function TabActionsContextMenu({
   onMarkUnread,
   onRename,
   onSetPinned,
+  project,
   title,
   locale = "en",
 }: TabActionsContextMenuProps) {
   const settings = useSettings();
+  const afterClose = useRef<(() => void) | null>(null);
   const t = (key: Parameters<typeof translate>[1], variables?: Record<string, string | number>) =>
     translate(locale, key, variables);
   return (
@@ -66,6 +93,12 @@ export function TabActionsContextMenu({
         <ContextMenu.Content
           className="bb-chat-tab-context-menu"
           aria-label={t("Actions for “{title}”", { title })}
+          onCloseAutoFocus={() => {
+            // Radix restores focus to the tab after the exit animation; open the modal only then.
+            const open = afterClose.current;
+            afterClose.current = null;
+            if (open !== null) window.setTimeout(open, 0);
+          }}
         >
           <ContextMenu.Item
             className="bb-chat-tab-context-menu-item"
@@ -95,51 +128,65 @@ export function TabActionsContextMenu({
             <Icon name="Star" aria-hidden />
             {isFavorite ? t("Remove from favorites") : t("Add to favorites")}
           </ContextMenu.Item>
-          <ContextMenu.Sub>
-            <ContextMenu.SubTrigger className="bb-chat-tab-context-menu-item bb-chat-tabs-membership-trigger">
-              <Icon name="Circle" aria-hidden />
-              {t("Tab color")}
-              <Icon name="ChevronRight" className="bb-chat-tabs-membership-chevron" aria-hidden />
-            </ContextMenu.SubTrigger>
-            <ContextMenu.Portal>
-              <ContextMenu.SubContent
-                className="bb-chat-tab-context-menu"
-                sideOffset={4}
-                collisionPadding={8}
-              >
-                <TabColorOptions
-                  entry={entry}
-                  appearance={appearance}
-                  colorSaving={colorSaving}
-                  onSetColor={onSetColor}
-                  locale={locale}
-                />
-              </ContextMenu.SubContent>
-            </ContextMenu.Portal>
-          </ContextMenu.Sub>
-          {settings.values?.enableWorkspaces !== false ? (
-            <ContextMenu.Sub>
-              <ContextMenu.SubTrigger className="bb-chat-tab-context-menu-item bb-chat-tabs-membership-trigger">
-                <Icon name="ListTodo" aria-hidden />
-                {t("Show in workspaces")}
-                <Icon name="ChevronRight" className="bb-chat-tabs-membership-chevron" aria-hidden />
-              </ContextMenu.SubTrigger>
-              <ContextMenu.Portal>
-                <ContextMenu.SubContent
-                  className="bb-chat-tab-context-menu bb-chat-tabs-membership-menu"
-                  sideOffset={4}
-                  collisionPadding={8}
+          <TabSubmenu icon="Circle" label={t("Tab color")}>
+            <TabColorOptions
+              entry={entry}
+              appearance={appearance}
+              colorSaving={colorSaving}
+              onSetColor={onSetColor}
+              locale={locale}
+            />
+          </TabSubmenu>
+          {project === undefined ? null : (
+            <TabSubmenu icon="Folder" label={t("Project")}>
+              {project.name === undefined ? null : (
+                <ContextMenu.Item
+                  className="bb-chat-tab-context-menu-item"
+                  onSelect={() => {
+                    const name = project.name!;
+                    afterClose.current = () => project.onRename(project.projectId, name);
+                  }}
                 >
-                  <WorkspaceMembershipOptions entry={entry} locale={locale} />
-                </ContextMenu.SubContent>
-              </ContextMenu.Portal>
-            </ContextMenu.Sub>
+                  <Icon name="Edit" aria-hidden />
+                  {t("Rename in BB…")}
+                </ContextMenu.Item>
+              )}
+              <ContextMenu.Item
+                className="bb-chat-tab-context-menu-item"
+                onSelect={() => {
+                  afterClose.current = () => project.onEditAlias(project.projectId);
+                }}
+              >
+                <Icon name="Tag" aria-hidden />
+                {t("Project alias")}…
+              </ContextMenu.Item>
+              <ContextMenu.Separator className="bb-chat-tab-context-menu-separator" />
+              <ContextMenu.Label className="bb-chat-tabs-workspace-menu-label">
+                {t("Project color")}
+              </ContextMenu.Label>
+              <ColorOptions
+                value={appearance.projects[project.projectId]?.color ?? null}
+                noneLabel={t("No color")}
+                appearance={appearance}
+                colorSaving={colorSaving}
+                onSetColor={(color) => project.onSetColor(project.projectId, color)}
+                locale={locale}
+              />
+            </TabSubmenu>
+          )}
+          {settings.values?.enableWorkspaces !== false ? (
+            <TabSubmenu
+              icon="ListTodo"
+              label={t("Show in workspaces")}
+              className="bb-chat-tabs-membership-menu"
+            >
+              <WorkspaceMembershipOptions entry={entry} locale={locale} />
+            </TabSubmenu>
           ) : null}
           <ContextMenu.Item
             className="bb-chat-tab-context-menu-item"
             onSelect={() => {
-              // Let Radix restore focus to the trigger before the modal takes it.
-              window.setTimeout(() => onRename({ entry, title }), 0);
+              afterClose.current = () => onRename({ entry, title });
             }}
           >
             <Icon name="Edit" aria-hidden />
@@ -159,6 +206,37 @@ export function TabActionsContextMenu({
   );
 }
 
+function TabSubmenu({
+  icon,
+  label,
+  className,
+  children,
+}: {
+  icon: "Circle" | "Folder" | "ListTodo";
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <ContextMenu.Sub>
+      <ContextMenu.SubTrigger className="bb-chat-tab-context-menu-item bb-chat-tabs-membership-trigger">
+        <Icon name={icon} aria-hidden />
+        {label}
+        <Icon name="ChevronRight" className="bb-chat-tabs-membership-chevron" aria-hidden />
+      </ContextMenu.SubTrigger>
+      <ContextMenu.Portal>
+        <ContextMenu.SubContent
+          className={cn("bb-chat-tab-context-menu", className)}
+          sideOffset={4}
+          collisionPadding={8}
+        >
+          {children}
+        </ContextMenu.SubContent>
+      </ContextMenu.Portal>
+    </ContextMenu.Sub>
+  );
+}
+
 function TabColorOptions({
   entry,
   appearance,
@@ -169,24 +247,48 @@ function TabColorOptions({
   TabActionsContextMenuProps,
   "entry" | "appearance" | "colorSaving" | "onSetColor" | "locale"
 >) {
-  const t = (key: Parameters<typeof translate>[1], variables?: Record<string, string | number>) =>
-    translate(locale, key, variables);
+  return (
+    <ColorOptions
+      value={appearance.tabs[entry.threadId] ?? null}
+      noneLabel={translate(locale, "Use project color")}
+      appearance={appearance}
+      colorSaving={colorSaving}
+      onSetColor={(color) => onSetColor(entry.threadId, color)}
+      locale={locale}
+    />
+  );
+}
+
+/** `null` is the "inherit / none" choice; numbers are palette slots. */
+function ColorOptions({
+  value,
+  noneLabel,
+  appearance,
+  colorSaving,
+  onSetColor,
+  locale,
+}: {
+  value: number | null;
+  noneLabel: string;
+  appearance: TabAppearance;
+  colorSaving: boolean;
+  onSetColor: (color: number | null) => void;
+  locale: PluginLocale;
+}) {
   return (
     <ContextMenu.RadioGroup
-      value={String(appearance.tabs[entry.threadId] ?? "project")}
-      onValueChange={(value) =>
-        onSetColor(entry.threadId, value === "project" ? null : Number(value))
-      }
+      value={String(value ?? "none")}
+      onValueChange={(next) => onSetColor(next === "none" ? null : Number(next))}
     >
       <ContextMenu.RadioItem
         className="bb-chat-tab-context-menu-item"
-        value="project"
+        value="none"
         disabled={colorSaving}
       >
         <ContextMenu.ItemIndicator>
           <Icon name="Check" aria-hidden />
         </ContextMenu.ItemIndicator>
-        {t("Use project color")}
+        {noneLabel}
       </ContextMenu.RadioItem>
       {appearance.palette.map((color, index) => (
         <ContextMenu.RadioItem
@@ -200,7 +302,7 @@ function TabColorOptions({
             style={{ backgroundColor: color }}
             aria-hidden
           />
-          {t("Color {number}", { number: index + 1 })}
+          {translate(locale, "Color {number}", { number: index + 1 })}
           <ContextMenu.ItemIndicator>
             <Icon name="Check" aria-hidden />
           </ContextMenu.ItemIndicator>
@@ -208,6 +310,21 @@ function TabColorOptions({
       ))}
     </ContextMenu.RadioGroup>
   );
+}
+
+/** One text field in a modal: rename a chat or project, or edit a project alias. */
+export interface TextEditRequest {
+  title: string;
+  description: string;
+  label: string;
+  value: string;
+  maxLength: number;
+  /** Shown when `normalize` rejects the input. */
+  invalid: string;
+  /** Shown when `submit` fails without its own message. */
+  failed: string;
+  normalize: (value: string) => string | null;
+  submit: (value: string) => Promise<void>;
 }
 
 interface RenameTabDialogProps {
@@ -224,6 +341,36 @@ export function RenameTabDialog({
   target,
   locale = "en",
 }: RenameTabDialogProps) {
+  const request = useMemo<TextEditRequest | null>(
+    () =>
+      target === null
+        ? null
+        : {
+            title: translate(locale, "Rename chat"),
+            description: translate(locale, "The new title will also be shown in the BB sidebar."),
+            label: translate(locale, "New chat title"),
+            value: target.title,
+            maxLength: MAX_THREAD_TITLE_LENGTH,
+            invalid: translate(locale, "Enter a title between 1 and 300 characters."),
+            failed: translate(locale, "Could not rename the chat."),
+            normalize: normalizeTabTitle,
+            submit: (title) => onRename(target.entry, title),
+          },
+    [locale, onRename, target],
+  );
+  return <TextEditDialog locale={locale} request={request} onClose={onClose} />;
+}
+
+/** Keep `request` referentially stable while open: a new object resets the field. */
+export function TextEditDialog({
+  onClose,
+  request,
+  locale = "en",
+}: {
+  locale?: PluginLocale;
+  onClose: () => void;
+  request: TextEditRequest | null;
+}) {
   const t = (key: Parameters<typeof translate>[1], variables?: Record<string, string | number>) =>
     translate(locale, key, variables);
   const [value, setValue] = useState("");
@@ -231,21 +378,21 @@ export function RenameTabDialog({
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    setValue(target?.title ?? "");
+    setValue(request?.value ?? "");
     setError(null);
     setSaving(false);
-  }, [target]);
+  }, [request]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (target === null || saving) return;
+    if (request === null || saving) return;
 
-    const title = normalizeTabTitle(value);
-    if (title === null) {
-      setError(t("Enter a title between 1 and 300 characters."));
+    const next = request.normalize(value);
+    if (next === null) {
+      setError(request.invalid);
       return;
     }
-    if (title === target.title) {
+    if (next === request.value) {
       onClose();
       return;
     }
@@ -253,10 +400,10 @@ export function RenameTabDialog({
     setSaving(true);
     setError(null);
     try {
-      await onRename(target.entry, title);
+      await request.submit(next);
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("Could not rename the chat."));
+      setError(cause instanceof Error ? cause.message : request.failed);
     } finally {
       setSaving(false);
     }
@@ -264,7 +411,7 @@ export function RenameTabDialog({
 
   return (
     <Dialog.Root
-      open={target !== null}
+      open={request !== null}
       onOpenChange={(open) => {
         if (!open && !saving) onClose();
       }}
@@ -272,16 +419,16 @@ export function RenameTabDialog({
       <Dialog.Portal>
         <Dialog.Overlay className="bb-chat-tab-rename-overlay" />
         <Dialog.Content className="bb-chat-tab-rename-dialog" lang={locale}>
-          <Dialog.Title className="bb-chat-tab-rename-title">{t("Rename chat")}</Dialog.Title>
+          <Dialog.Title className="bb-chat-tab-rename-title">{request?.title}</Dialog.Title>
           <Dialog.Description className="bb-chat-tab-rename-description">
-            {t("The new title will also be shown in the BB sidebar.")}
+            {request?.description}
           </Dialog.Description>
           <form onSubmit={(event) => void submit(event)}>
             <input
               autoFocus
               className="bb-chat-tab-rename-input"
-              aria-label={t("New chat title")}
-              maxLength={MAX_THREAD_TITLE_LENGTH}
+              aria-label={request?.label}
+              maxLength={request?.maxLength}
               value={value}
               onChange={(event) => setValue(event.target.value)}
             />

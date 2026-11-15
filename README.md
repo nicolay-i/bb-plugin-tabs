@@ -71,7 +71,9 @@ This README and the plugin overview are the English publication guides. Addition
   layouts keep a 44×44 target, native horizontal swipe, and explicit Close
   buttons instead of HTML drag and drop.
 - **Native-feeling actions.** The tab context menu offers Copy link, Mark as
-  unread, Pin/Unpin, Show in workspaces, Rename, and Archive. The workspace
+  unread, Pin/Unpin, Project, Show in workspaces, Rename, and Archive. The Project
+  submenu renames the real BB project (not for Personal) or edits the plugin's
+  project alias and color. The workspace
   submenu lets you check multiple sets independently: adding pins the chat in
   that set, removing closes only that tab and preserves favorites. Neither action
   navigates or switches your current workspace. Links are absolute and retain a

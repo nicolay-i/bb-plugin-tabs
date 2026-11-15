@@ -83,10 +83,16 @@ import {
   type ThreadWorkIndex,
 } from "./lib/thread-work";
 import {
+  normalizeProjectAlias,
+  normalizeProjectName,
   normalizeTabTitle,
+  MAX_PROJECT_NAME_LENGTH,
   RenameTabDialog,
   TabActionsContextMenu,
+  TextEditDialog,
   type RenameTabTarget,
+  type TabProjectActions,
+  type TextEditRequest,
 } from "./components/tab-actions";
 import { PinnedTabsList } from "./components/pinned-tabs-list";
 import { NewChatSwitcher } from "./components/new-chat-switcher";
@@ -104,6 +110,7 @@ import {
   readTabAppearance,
   tabAppearanceColor,
   tabAppearanceTitle,
+  type AppearanceUpdate,
   type TabAppearance,
 } from "./lib/tab-appearance";
 import { createFuzzyChatSearch } from "./lib/fuzzy-chat-search";
@@ -1142,19 +1149,18 @@ function ChatTabsOverlay() {
       : storedAppearance;
   const [colorSaving, setColorSaving] = useState(false);
   const colorSavingRef = useRef(false);
-  const setTabColor = async (threadId: string, color: number | null) => {
+  const saveAppearance = async (patch: AppearanceUpdate) => {
+    const source = appearanceSource.current.revision;
+    const result = await resolveRpcRef.current.call("tabs_appearance_update", patch);
+    const next = readTabAppearance(result.values.tabAppearance);
+    if (next !== null) setAppearanceOverride({ source, value: next });
+  };
+  const setColor = async (patch: AppearanceUpdate) => {
     if (colorSavingRef.current) return;
     colorSavingRef.current = true;
     setColorSaving(true);
-    const source = appearanceSource.current.revision;
     try {
-      const result = await resolveRpcRef.current.call("tabs_appearance_update", {
-        kind: "tab",
-        threadId,
-        color,
-      });
-      const next = readTabAppearance(result.values.tabAppearance);
-      if (next !== null) setAppearanceOverride({ source, value: next });
+      await saveAppearance(patch);
     } catch {
       toast.error(t("Could not save settings."));
     } finally {
@@ -1194,6 +1200,8 @@ function ChatTabsOverlay() {
   );
   const [inlineRename, setInlineRename] = useState<InlineRenameTarget | null>(null);
   const [renameDialogTarget, setRenameDialogTarget] = useState<RenameTabTarget | null>(null);
+  const [projectDialog, setProjectDialog] = useState<TextEditRequest | null>(null);
+  const modalOpen = renameDialogTarget !== null || projectDialog !== null;
   const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
   const [tabListMenuOpen, setTabListMenuOpen] = useState(false);
   const currentChildMenu = useRef<ThreadChildrenMenuHandle>(null);
@@ -1641,6 +1649,48 @@ function ChatTabsOverlay() {
     () => (state === null ? [] : buildPresentedTabs(state, sidebar.projects, workIndex, locale)),
     [sidebar.projects, state, workIndex, locale],
   );
+  const renamableProjectNames = useMemo(
+    () =>
+      new Map(
+        sidebar.projects
+          .filter((project) => !project.isPersonal)
+          .map((project) => [project.id, project.name]),
+      ),
+    [sidebar.projects],
+  );
+  const projectActions = (projectId: string): TabProjectActions => ({
+    projectId,
+    name: renamableProjectNames.get(projectId),
+    onRename: (id, name) =>
+      setProjectDialog({
+        title: t("Rename project"),
+        description: t("The new name will be shown everywhere in BB, including the sidebar."),
+        label: t("New project name"),
+        value: name,
+        maxLength: MAX_PROJECT_NAME_LENGTH,
+        invalid: t("Enter a name between 1 and 200 characters."),
+        failed: t("Could not rename the project."),
+        normalize: normalizeProjectName,
+        submit: async (next) => {
+          await resolveRpcRef.current.call("tabs_project_rename", { projectId: id, name: next });
+        },
+      }),
+    onEditAlias: (id) =>
+      setProjectDialog({
+        title: t("Project alias"),
+        description: t(
+          "Aliases and colors apply to every workspace. Chat titles and project names in BB stay unchanged.",
+        ),
+        label: t("Project alias"),
+        value: appearance.projects[id]?.alias ?? "",
+        maxLength: 32,
+        invalid: t("Enter at most 32 characters, without control characters."),
+        failed: t("Could not save settings."),
+        normalize: normalizeProjectAlias,
+        submit: (alias) => saveAppearance({ kind: "project", projectId: id, alias }),
+      }),
+    onSetColor: (id, color) => void setColor({ kind: "project", projectId: id, color }),
+  });
   const workspaceProjectIds = useMemo(
     () => new Set(state?.entries.map((entry) => entry.projectId) ?? []),
     [state?.entries],
@@ -2153,7 +2203,7 @@ function ChatTabsOverlay() {
 
   const cycleTabsByKeyboard = useCallback(
     (direction: TabCycleDirection): boolean => {
-      if (inlineRename !== null || renameDialogTarget !== null || draggedTab !== null) {
+      if (inlineRename !== null || modalOpen || draggedTab !== null) {
         return false;
       }
       const target = cycleTab(
@@ -2174,7 +2224,7 @@ function ChatTabsOverlay() {
       });
       return true;
     },
-    [context.threadId, draggedTab, inlineRename, openThread, renameDialogTarget, tabs],
+    [context.threadId, draggedTab, inlineRename, modalOpen, openThread, tabs],
   );
 
   const currentEntry =
@@ -2300,7 +2350,7 @@ function ChatTabsOverlay() {
           embeddedBrowserFocused.current ||
           isBrowserChromeKeyboardTarget(event.target) ||
           inlineRename !== null ||
-          renameDialogTarget !== null ||
+          modalOpen ||
           draggedTab !== null ||
           selected === null ||
           store.lastClosed(selected) === null ||
@@ -2351,7 +2401,7 @@ function ChatTabsOverlay() {
         !tabListMenuHasNavigation ||
         embeddedBrowserFocused.current ||
         inlineRename !== null ||
-        renameDialogTarget !== null ||
+        modalOpen ||
         isBrowserChromeKeyboardTarget(event.target) ||
         isDialogKeyboardTarget(event.target)
       ) {
@@ -2398,7 +2448,7 @@ function ChatTabsOverlay() {
     shouldDock,
     tabListMenuHasNavigation,
     inlineRename,
-    renameDialogTarget,
+    modalOpen,
     clearListHoverTimers,
   ]);
 
@@ -2423,7 +2473,7 @@ function ChatTabsOverlay() {
         !isCurrentVisit() ||
         embeddedBrowserFocused.current ||
         inlineRename !== null ||
-        renameDialogTarget !== null ||
+        modalOpen ||
         draggedTab !== null
       )
         return false;
@@ -3037,7 +3087,10 @@ function ChatTabsOverlay() {
                       isPinned={entry.pinned}
                       appearance={appearance}
                       colorSaving={colorSaving}
-                      onSetColor={(threadId, color) => void setTabColor(threadId, color)}
+                      onSetColor={(threadId, color) =>
+                        void setColor({ kind: "tab", threadId, color })
+                      }
+                      project={projectActions(entry.projectId)}
                       isFavorite={
                         state?.favorites?.some((tab) => tab.threadId === entry.threadId) ?? false
                       }
@@ -3262,6 +3315,11 @@ function ChatTabsOverlay() {
         target={renameDialogTarget}
         onClose={() => setRenameDialogTarget(null)}
         onRename={renameTab}
+      />
+      <TextEditDialog
+        locale={locale}
+        request={projectDialog}
+        onClose={() => setProjectDialog(null)}
       />
     </aside>
   );

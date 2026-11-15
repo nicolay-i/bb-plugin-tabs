@@ -6,6 +6,7 @@ All notable changes to Chat Tabs are documented here.
 
 ### Added
 
+- Add a Project submenu to the tab context menu: rename the BB project everywhere in BB (except Personal), or edit the project's alias and color without opening settings.
 - Mark the open chat in the subthread menu, and every nested submenu on the path to it, so the selected subthread stands out among similarly named siblings.
 - Show the last message date for pinned and recent chats in the chat list, search results, and nested menus. Use localized today/yesterday labels and a full timestamp tooltip; dates come from actual user and completed assistant message events, not thread updates or visits.
 

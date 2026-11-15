@@ -274,6 +274,80 @@ describe("Chat Tabs", () => {
     fireEvent.keyDown(rename, { key: "Escape" });
     expect(state.entries.map((entry) => entry.title)).toEqual(["First", "Second"]);
   });
+  it("renames the BB project and edits its alias and color from the tab menu", async () => {
+    let appearance = defaultTabAppearance();
+    const state: TabsState = {
+      version: 1,
+      entries: [
+        { threadId: "first", projectId: "p", title: "First", pinned: true, openedAt: 1 },
+        { threadId: "mine", projectId: "personal", title: "Mine", pinned: true, openedAt: 2 },
+      ],
+    };
+    const update = vi.fn((patch: Parameters<typeof updateTabAppearance>[1]) => {
+      appearance = updateTabAppearance(appearance, patch);
+      return { values: { tabAppearance: JSON.stringify(appearance) } };
+    });
+    const rename = vi.fn(() => ({}));
+    const slot = renderSlot<{}, typeof rpcContract>(
+      app.appOverlays[0]!,
+      {},
+      {
+        settings: { language: "English", tabAppearance: JSON.stringify(appearance) },
+        context: { projectId: "p", threadId: "first" },
+        sidebarThreads: {
+          projects: [
+            { id: "p", name: "Real project", isPersonal: false },
+            { id: "personal", name: "Personal", isPersonal: true },
+          ],
+          threads: [
+            sidebarThread("first", "p", "First"),
+            sidebarThread("mine", "personal", "Mine"),
+          ],
+        },
+        rpc: {
+          tabs_list: () => ({ state }),
+          tabs_appearance_update: update,
+          tabs_project_rename: rename,
+        },
+      },
+    );
+    const openProjectMenu = async (name: string) => {
+      fireEvent.contextMenu(await slot.findByRole("button", { name }));
+      fireEvent.keyDown(await slot.findByRole("menuitem", { name: "Project" }), {
+        key: "ArrowRight",
+      });
+    };
+    const submit = async (label: string, value: string) => {
+      const input = await slot.findByRole("textbox", { name: label });
+      fireEvent.change(input, { target: { value } });
+      fireEvent.submit(input.closest("form")!);
+      await waitFor(() => expect(slot.queryByRole("dialog")).toBeNull());
+    };
+
+    await openProjectMenu("First");
+    fireEvent.click(await slot.findByRole("menuitem", { name: "Rename in BB…" }));
+    expect(await slot.findByRole("textbox", { name: "New project name" })).toHaveProperty(
+      "value",
+      "Real project",
+    );
+    await submit("New project name", "  CRM ");
+    expect(rename).toHaveBeenCalledWith({ projectId: "p", name: "CRM" });
+
+    await openProjectMenu("First");
+    fireEvent.click(await slot.findByRole("menuitem", { name: "Project alias…" }));
+    await submit("Project alias", "API");
+    expect(await slot.findByRole("button", { name: "[API] First" })).toBeTruthy();
+
+    await openProjectMenu("[API] First");
+    fireEvent.click(await slot.findByRole("menuitemradio", { name: "Color 3" }));
+    await waitFor(() => expect(appearance.projects.p?.color).toBe(2));
+    expect(update).toHaveBeenCalledTimes(2);
+
+    await openProjectMenu("Mine");
+    expect(await slot.findByRole("menuitem", { name: "Project alias…" })).toBeTruthy();
+    expect(slot.queryByRole("menuitem", { name: "Rename in BB…" })).toBeNull();
+    expect(slot.inspection.navigateCalls).toEqual([]);
+  });
   it.each([false, true])(
     "reveals the active tab after narrowing without stealing focus or resetting manual scroll (compact=%s)",
     async (compact) => {
@@ -2682,6 +2756,7 @@ describe("Chat Tabs", () => {
       "Unpin",
       "Add to favorites",
       "Tab color",
+      "Project",
       "Show in workspaces",
       "Rename",
       "Archive",
@@ -2710,6 +2785,8 @@ describe("Chat Tabs", () => {
     const modalInput = await slot.findByRole("textbox", {
       name: "New chat title",
     });
+    // The modal opens only after the menu has returned focus to the tab.
+    await waitFor(() => expect(document.activeElement).toBe(modalInput));
     fireEvent.change(modalInput, { target: { value: "New name from modal" } });
     fireEvent.click(slot.getByRole("button", { name: "Save" }));
     await waitFor(() => {

@@ -175,7 +175,14 @@
     "Search chats or projects...": "Поиск чатов или проектов…",
     "Subthreads of “{title}”: {count} working": "Сабтреды «{title}»: работают {count}",
     "Subthreads of “{title}”: unread": "Сабтреды «{title}»: есть непрочитанные",
-    "Subthreads of “{title}”": "Сабтреды «{title}»"
+    "Subthreads of “{title}”": "Сабтреды «{title}»",
+    "Rename in BB…": "Переименовать в BB…",
+    "Rename project": "Переименовать проект",
+    "The new name will be shown everywhere in BB, including the sidebar.": "Новое название будет видно везде в BB, включая боковую панель.",
+    "New project name": "Новое название проекта",
+    "Enter a name between 1 and 200 characters.": "Введите название длиной от 1 до 200 символов.",
+    "Could not rename the project.": "Не удалось переименовать проект.",
+    "Enter at most 32 characters, without control characters.": "Не более 32 символов, без управляющих символов."
   },
   "de": {
     "Open tab {number}": "Tab {number} öffnen",
@@ -353,7 +360,14 @@
     "Search chats or projects...": "Chats oder Projekte suchen…",
     "Subthreads of “{title}”: {count} working": "Unterchats von „{title}“: {count} arbeiten",
     "Subthreads of “{title}”: unread": "Unterchats von „{title}“: ungelesen",
-    "Subthreads of “{title}”": "Unterchats von „{title}“"
+    "Subthreads of “{title}”": "Unterchats von „{title}“",
+    "Rename in BB…": "In BB umbenennen…",
+    "Rename project": "Projekt umbenennen",
+    "The new name will be shown everywhere in BB, including the sidebar.": "Der neue Name wird überall in BB angezeigt, auch in der Seitenleiste.",
+    "New project name": "Neuer Projektname",
+    "Enter a name between 1 and 200 characters.": "Gib einen Namen mit 1 bis 200 Zeichen ein.",
+    "Could not rename the project.": "Das Projekt konnte nicht umbenannt werden.",
+    "Enter at most 32 characters, without control characters.": "Höchstens 32 Zeichen, ohne Steuerzeichen."
   },
   "es": {
     "Open tab {number}": "Abrir pestaña {number}",
@@ -531,7 +545,14 @@
     "Search chats or projects...": "Buscar chats o proyectos…",
     "Subthreads of “{title}”: {count} working": "Subchats de «{title}»: {count} trabajando",
     "Subthreads of “{title}”: unread": "Subchats de «{title}»: sin leer",
-    "Subthreads of “{title}”": "Subchats de «{title}»"
+    "Subthreads of “{title}”": "Subchats de «{title}»",
+    "Rename in BB…": "Cambiar nombre en BB…",
+    "Rename project": "Cambiar el nombre del proyecto",
+    "The new name will be shown everywhere in BB, including the sidebar.": "El nuevo nombre se mostrará en todo BB, incluida la barra lateral.",
+    "New project name": "Nuevo nombre del proyecto",
+    "Enter a name between 1 and 200 characters.": "Escribe un nombre de entre 1 y 200 caracteres.",
+    "Could not rename the project.": "No se pudo cambiar el nombre del proyecto.",
+    "Enter at most 32 characters, without control characters.": "Como máximo 32 caracteres, sin caracteres de control."
   },
   "pt-BR": {
     "Open tab {number}": "Abrir aba {number}",
@@ -709,7 +730,14 @@
     "Search chats or projects...": "Buscar chats ou projetos…",
     "Subthreads of “{title}”: {count} working": "Subchats de «{title}»: {count} trabalhando",
     "Subthreads of “{title}”: unread": "Subchats de «{title}»: não lidos",
-    "Subthreads of “{title}”": "Subchats de «{title}»"
+    "Subthreads of “{title}”": "Subchats de «{title}»",
+    "Rename in BB…": "Renomear no BB…",
+    "Rename project": "Renomear projeto",
+    "The new name will be shown everywhere in BB, including the sidebar.": "O novo nome aparecerá em todo o BB, inclusive na barra lateral.",
+    "New project name": "Novo nome do projeto",
+    "Enter a name between 1 and 200 characters.": "Digite um nome com 1 a 200 caracteres.",
+    "Could not rename the project.": "Não foi possível renomear o projeto.",
+    "Enter at most 32 characters, without control characters.": "No máximo 32 caracteres, sem caracteres de controle."
   },
   "fr": {
     "Open tab {number}": "Ouvrir l’onglet {number}",
@@ -887,7 +915,14 @@
     "Search chats or projects...": "Rechercher des discussions ou projets…",
     "Subthreads of “{title}”: {count} working": "Sous-discussions de «{title}» : {count} en cours",
     "Subthreads of “{title}”: unread": "Sous-discussions de «{title}» : non lues",
-    "Subthreads of “{title}”": "Sous-discussions de «{title}»"
+    "Subthreads of “{title}”": "Sous-discussions de «{title}»",
+    "Rename in BB…": "Renommer dans BB…",
+    "Rename project": "Renommer le projet",
+    "The new name will be shown everywhere in BB, including the sidebar.": "Le nouveau nom s’affichera partout dans BB, y compris dans la barre latérale.",
+    "New project name": "Nouveau nom du projet",
+    "Enter a name between 1 and 200 characters.": "Saisissez un nom de 1 à 200 caractères.",
+    "Could not rename the project.": "Impossible de renommer le projet.",
+    "Enter at most 32 characters, without control characters.": "32 caractères au maximum, sans caractères de contrôle."
   },
   "hi": {
     "Open tab {number}": "टैब {number} खोलें",
@@ -1065,7 +1100,14 @@
     "Search chats or projects...": "चैट या प्रोजेक्ट खोजें…",
     "Subthreads of “{title}”: {count} working": "“{title}” की उप-चैट: {count} काम कर रही हैं",
     "Subthreads of “{title}”: unread": "“{title}” की उप-चैट: अपठित",
-    "Subthreads of “{title}”": "“{title}” की उप-चैट"
+    "Subthreads of “{title}”": "“{title}” की उप-चैट",
+    "Rename in BB…": "BB में नाम बदलें…",
+    "Rename project": "प्रोजेक्ट का नाम बदलें",
+    "The new name will be shown everywhere in BB, including the sidebar.": "नया नाम BB में हर जगह दिखेगा, साइडबार में भी।",
+    "New project name": "प्रोजेक्ट का नया नाम",
+    "Enter a name between 1 and 200 characters.": "1 से 200 वर्णों का नाम दर्ज करें।",
+    "Could not rename the project.": "प्रोजेक्ट का नाम नहीं बदला जा सका।",
+    "Enter at most 32 characters, without control characters.": "अधिकतम 32 वर्ण, नियंत्रण वर्णों के बिना।"
   },
   "zh-CN": {
     "Open tab {number}": "打开标签页 {number}",
@@ -1243,7 +1285,14 @@
     "Search chats or projects...": "搜索聊天或项目…",
     "Subthreads of “{title}”: {count} working": "“{title}”的子聊天：{count} 个正在工作",
     "Subthreads of “{title}”: unread": "“{title}”的子聊天：有未读",
-    "Subthreads of “{title}”": "“{title}”的子聊天"
+    "Subthreads of “{title}”": "“{title}”的子聊天",
+    "Rename in BB…": "在 BB 中重命名…",
+    "Rename project": "重命名项目",
+    "The new name will be shown everywhere in BB, including the sidebar.": "新名称将在 BB 的所有位置显示，包括侧边栏。",
+    "New project name": "新项目名称",
+    "Enter a name between 1 and 200 characters.": "请输入 1 到 200 个字符的名称。",
+    "Could not rename the project.": "无法重命名项目。",
+    "Enter at most 32 characters, without control characters.": "最多 32 个字符，不含控制字符。"
   },
   "ar": {
     "Open tab {number}": "فتح علامة التبويب {number}",
@@ -1421,7 +1470,14 @@
     "Search chats or projects...": "البحث عن محادثات أو مشاريع…",
     "Subthreads of “{title}”: {count} working": "المحادثات الفرعية لـ «{title}»: {count} قيد العمل",
     "Subthreads of “{title}”: unread": "المحادثات الفرعية لـ «{title}»: غير مقروءة",
-    "Subthreads of “{title}”": "المحادثات الفرعية لـ «{title}»"
+    "Subthreads of “{title}”": "المحادثات الفرعية لـ «{title}»",
+    "Rename in BB…": "إعادة التسمية في BB…",
+    "Rename project": "إعادة تسمية المشروع",
+    "The new name will be shown everywhere in BB, including the sidebar.": "سيظهر الاسم الجديد في كل مكان في BB، بما في ذلك الشريط الجانبي.",
+    "New project name": "الاسم الجديد للمشروع",
+    "Enter a name between 1 and 200 characters.": "أدخل اسمًا يتراوح بين 1 و200 حرف.",
+    "Could not rename the project.": "تعذّرت إعادة تسمية المشروع.",
+    "Enter at most 32 characters, without control characters.": "32 حرفًا كحد أقصى، دون أحرف تحكم."
   },
   "ja": {
     "Open tab {number}": "タブ {number} を開く",
@@ -1599,7 +1655,14 @@
     "Search chats or projects...": "チャットまたはプロジェクトを検索…",
     "Subthreads of “{title}”: {count} working": "「{title}」のサブチャット：実行中 {count} 件",
     "Subthreads of “{title}”: unread": "「{title}」のサブチャット：未読あり",
-    "Subthreads of “{title}”": "「{title}」のサブチャット"
+    "Subthreads of “{title}”": "「{title}」のサブチャット",
+    "Rename in BB…": "BB で名前を変更…",
+    "Rename project": "プロジェクト名を変更",
+    "The new name will be shown everywhere in BB, including the sidebar.": "新しい名前はサイドバーを含む BB のすべての場所に表示されます。",
+    "New project name": "新しいプロジェクト名",
+    "Enter a name between 1 and 200 characters.": "1〜200 文字の名前を入力してください。",
+    "Could not rename the project.": "プロジェクト名を変更できませんでした。",
+    "Enter at most 32 characters, without control characters.": "32 文字以内で、制御文字は使用できません。"
   },
   "id": {
     "Open tab {number}": "Buka tab {number}",
@@ -1777,7 +1840,14 @@
     "Search chats or projects...": "Cari obrolan atau proyek…",
     "Subthreads of “{title}”: {count} working": "Subobrolan “{title}”: {count} bekerja",
     "Subthreads of “{title}”: unread": "Subobrolan “{title}”: belum dibaca",
-    "Subthreads of “{title}”": "Subobrolan “{title}”"
+    "Subthreads of “{title}”": "Subobrolan “{title}”",
+    "Rename in BB…": "Ganti nama di BB…",
+    "Rename project": "Ganti nama proyek",
+    "The new name will be shown everywhere in BB, including the sidebar.": "Nama baru akan ditampilkan di seluruh BB, termasuk bilah samping.",
+    "New project name": "Nama proyek baru",
+    "Enter a name between 1 and 200 characters.": "Masukkan nama sepanjang 1 hingga 200 karakter.",
+    "Could not rename the project.": "Tidak dapat mengganti nama proyek.",
+    "Enter at most 32 characters, without control characters.": "Maksimal 32 karakter, tanpa karakter kontrol."
   },
   "tr": {
     "Open tab {number}": "{number}. sekmeyi aç",
@@ -1955,7 +2025,14 @@
     "Search chats or projects...": "Sohbet veya proje ara…",
     "Subthreads of “{title}”: {count} working": "“{title}” alt sohbetleri: {count} çalışıyor",
     "Subthreads of “{title}”: unread": "“{title}” alt sohbetleri: okunmamış",
-    "Subthreads of “{title}”": "“{title}” alt sohbetleri"
+    "Subthreads of “{title}”": "“{title}” alt sohbetleri",
+    "Rename in BB…": "BB'de yeniden adlandır…",
+    "Rename project": "Projeyi yeniden adlandır",
+    "The new name will be shown everywhere in BB, including the sidebar.": "Yeni ad, kenar çubuğu dahil BB'nin her yerinde gösterilir.",
+    "New project name": "Yeni proje adı",
+    "Enter a name between 1 and 200 characters.": "1 ile 200 karakter arasında bir ad girin.",
+    "Could not rename the project.": "Proje yeniden adlandırılamadı.",
+    "Enter at most 32 characters, without control characters.": "En fazla 32 karakter, denetim karakteri olmadan."
   },
   "ko": {
     "Open tab {number}": "탭 {number} 열기",
@@ -2133,7 +2210,14 @@
     "Search chats or projects...": "채팅 또는 프로젝트 검색…",
     "Subthreads of “{title}”: {count} working": "“{title}”의 하위 채팅: 작업 중 {count}개",
     "Subthreads of “{title}”: unread": "“{title}”의 하위 채팅: 읽지 않음",
-    "Subthreads of “{title}”": "“{title}”의 하위 채팅"
+    "Subthreads of “{title}”": "“{title}”의 하위 채팅",
+    "Rename in BB…": "BB에서 이름 변경…",
+    "Rename project": "프로젝트 이름 변경",
+    "The new name will be shown everywhere in BB, including the sidebar.": "새 이름은 사이드바를 포함해 BB 전체에 표시됩니다.",
+    "New project name": "새 프로젝트 이름",
+    "Enter a name between 1 and 200 characters.": "1~200자 사이의 이름을 입력하세요.",
+    "Could not rename the project.": "프로젝트 이름을 변경할 수 없습니다.",
+    "Enter at most 32 characters, without control characters.": "최대 32자, 제어 문자는 사용할 수 없습니다."
   },
   "vi": {
     "Open tab {number}": "Mở thẻ {number}",
@@ -2311,7 +2395,14 @@
     "Search chats or projects...": "Tìm trò chuyện hoặc dự án…",
     "Subthreads of “{title}”: {count} working": "Trò chuyện con của “{title}”: {count} đang làm việc",
     "Subthreads of “{title}”: unread": "Trò chuyện con của “{title}”: chưa đọc",
-    "Subthreads of “{title}”": "Trò chuyện con của “{title}”"
+    "Subthreads of “{title}”": "Trò chuyện con của “{title}”",
+    "Rename in BB…": "Đổi tên trong BB…",
+    "Rename project": "Đổi tên dự án",
+    "The new name will be shown everywhere in BB, including the sidebar.": "Tên mới sẽ hiển thị ở mọi nơi trong BB, kể cả thanh bên.",
+    "New project name": "Tên dự án mới",
+    "Enter a name between 1 and 200 characters.": "Nhập tên dài từ 1 đến 200 ký tự.",
+    "Could not rename the project.": "Không thể đổi tên dự án.",
+    "Enter at most 32 characters, without control characters.": "Tối đa 32 ký tự, không có ký tự điều khiển."
   },
   "it": {
     "Open tab {number}": "Apri scheda {number}",
@@ -2489,6 +2580,13 @@
     "Search chats or projects...": "Cerca chat o progetti…",
     "Subthreads of “{title}”: {count} working": "Chat secondarie di «{title}»: {count} in corso",
     "Subthreads of “{title}”: unread": "Chat secondarie di «{title}»: non lette",
-    "Subthreads of “{title}”": "Chat secondarie di «{title}»"
+    "Subthreads of “{title}”": "Chat secondarie di «{title}»",
+    "Rename in BB…": "Rinomina in BB…",
+    "Rename project": "Rinomina progetto",
+    "The new name will be shown everywhere in BB, including the sidebar.": "Il nuovo nome verrà mostrato ovunque in BB, compresa la barra laterale.",
+    "New project name": "Nuovo nome del progetto",
+    "Enter a name between 1 and 200 characters.": "Inserisci un nome da 1 a 200 caratteri.",
+    "Could not rename the project.": "Impossibile rinominare il progetto.",
+    "Enter at most 32 characters, without control characters.": "Al massimo 32 caratteri, senza caratteri di controllo."
   }
 }

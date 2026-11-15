@@ -160,6 +160,15 @@ export const rpcContract = defineRpcContract({
     input: z.object({ workspaceId: workspaceIdSchema }).strict(),
     output: workspaceListOutput,
   },
+  tabs_project_rename: {
+    input: z
+      .object({
+        projectId: z.string().min(1).max(200),
+        name: z.string().trim().min(1).max(200), // MAX_PROJECT_NAME_LENGTH in the dialog
+      })
+      .strict(),
+    output: z.object({}).strict(),
+  },
   tabs_appearance_update: {
     input: appearanceUpdateSchema,
     output: z
@@ -985,6 +994,10 @@ export default async function plugin(bb: BbPluginApi) {
       serialize(async () => ({
         values: await settingsHandle.experimental_set(values),
       })),
+    tabs_project_rename: async ({ projectId, name }) => {
+      await bb.sdk.projects.update({ projectId, name });
+      return {};
+    },
     tabs_appearance_update: (patch) =>
       serialize(async () => {
         const values = await settingsHandle.get();

@@ -424,6 +424,19 @@ describe("Chat Tabs", () => {
     },
   );
 
+  it("renames the BB project with a trimmed name and rejects invalid names", async () => {
+    const update = vi.fn().mockResolvedValue({});
+    const host = createFakePluginHost({ pluginId: "tabs", sdk: { projects: { update } } });
+    loadedHosts.push(host);
+    await plugin(host.bb);
+    await host.harness.behavior.callRpc("tabs_project_rename", { projectId: "p", name: "  CRM  " });
+    expect(update).toHaveBeenCalledWith({ projectId: "p", name: "CRM" });
+    await expect(
+      host.harness.behavior.callRpc("tabs_project_rename", { projectId: "p", name: "   " }),
+    ).rejects.toThrow();
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
   it("serializes appearance patches across windows, keeps other settings, and survives reload", async () => {
     let host = await loadPlugin();
     await host.harness.behavior.setSettings({ showTabsOnDesktop: false });
