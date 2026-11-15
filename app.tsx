@@ -3091,6 +3091,7 @@ function ChatTabsOverlay() {
                         void setColor({ kind: "tab", threadId, color })
                       }
                       project={projectActions(entry.projectId)}
+                      inlineSubmenus={isCompactTabLayout}
                       isFavorite={
                         state?.favorites?.some((tab) => tab.threadId === entry.threadId) ?? false
                       }
@@ -3257,6 +3258,7 @@ function ChatTabsOverlay() {
                             title={title}
                             locale={locale}
                             currentThreadId={context.threadId}
+                            inlineSubmenus={isCompactTabLayout}
                             children={childTree.children}
                             workingCount={childTree.workingCount}
                             hasUnread={childTree.hasUnread}

@@ -274,6 +274,41 @@ describe("Chat Tabs", () => {
     fireEvent.keyDown(rename, { key: "Escape" });
     expect(state.entries.map((entry) => entry.title)).toEqual(["First", "Second"]);
   });
+  it("expands tab menu submenus inside the same menu on compact layouts", async () => {
+    const restoreMedia = installMatchMedia(true);
+    try {
+      const state: TabsState = {
+        version: 1,
+        entries: [{ threadId: "first", projectId: "p", title: "First", pinned: true, openedAt: 1 }],
+      };
+      const slot = renderSlot<{}, typeof rpcContract>(
+        app.appOverlays[0]!,
+        {},
+        {
+          settings: { language: "English" },
+          context: { projectId: "p", threadId: "first" },
+          sidebarThreads: {
+            projects: [{ id: "p", name: "Real project", isPersonal: false }],
+            threads: [sidebarThread("first", "p", "First")],
+          },
+          rpc: { tabs_list: () => ({ state }) },
+        },
+      );
+      fireEvent.contextMenu(await slot.findByRole("button", { name: "First" }));
+      const project = await slot.findByRole("menuitem", { name: "Project" });
+      expect(project.getAttribute("aria-expanded")).toBe("false");
+      expect(slot.queryByRole("menuitem", { name: "Rename in BB…" })).toBeNull();
+      fireEvent.click(project);
+      expect(project.getAttribute("aria-expanded")).toBe("true");
+      const rename = slot.getByRole("menuitem", { name: "Rename in BB…" });
+      expect(slot.getAllByRole("menu")).toHaveLength(1);
+      expect(rename.closest('[role="group"]')?.getAttribute("aria-label")).toBe("Project");
+      fireEvent.click(project);
+      expect(slot.queryByRole("menuitem", { name: "Rename in BB…" })).toBeNull();
+    } finally {
+      restoreMedia();
+    }
+  });
   it("renames the BB project and edits its alias and color from the tab menu", async () => {
     let appearance = defaultTabAppearance();
     const state: TabsState = {

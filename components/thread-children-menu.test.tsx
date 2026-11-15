@@ -43,6 +43,38 @@ describe("Subthread menu", () => {
     expect(onOpen).toHaveBeenCalledWith({ threadId: "Calm", projectId: "proj_api", title: "Calm" });
   });
 
+  it("shows nested subthreads as an indented tree inside the same menu on compact layouts", async () => {
+    const onOpen = vi.fn();
+    render(
+      <ThreadChildrenMenu
+        title="Root"
+        inlineSubmenus
+        currentThreadId="Grandchild"
+        children={[child("Parent", [child("Grandchild")]), child("Sibling")]}
+        workingCount={0}
+        onOpen={onOpen}
+      />,
+    );
+    openMenu();
+    const grandchild = await screen.findByRole("menuitem", { name: "Grandchild" });
+    expect(screen.getAllByRole("menu")).toHaveLength(1);
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Parent",
+      "Grandchild",
+      "Sibling",
+    ]);
+    expect(grandchild.getAttribute("aria-current")).toBe("page");
+    expect(grandchild.closest('[role="group"]')?.getAttribute("aria-label")).toBe(
+      "Subthreads of “Parent”",
+    );
+    fireEvent.click(screen.getByRole("menuitem", { name: "Parent" }));
+    expect(onOpen).toHaveBeenCalledWith({
+      threadId: "Parent",
+      projectId: "proj_api",
+      title: "Parent",
+    });
+  });
+
   it("marks the open chat and every submenu on its path", async () => {
     render(
       <ThreadChildrenMenu

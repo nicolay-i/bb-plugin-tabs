@@ -60,6 +60,8 @@ interface TabActionsContextMenuProps {
   onRename: (target: RenameTabTarget) => void;
   onSetPinned: (entry: TabEntry, pinned: boolean) => void;
   project?: TabProjectActions;
+  /** Narrow/touch layouts: expand submenus inside the menu instead of a flyout that can leave the screen. */
+  inlineSubmenus?: boolean;
   title: string;
 }
 
@@ -79,6 +81,7 @@ export function TabActionsContextMenu({
   onRename,
   onSetPinned,
   project,
+  inlineSubmenus = false,
   title,
   locale = "en",
 }: TabActionsContextMenuProps) {
@@ -128,7 +131,7 @@ export function TabActionsContextMenu({
             <Icon name="Star" aria-hidden />
             {isFavorite ? t("Remove from favorites") : t("Add to favorites")}
           </ContextMenu.Item>
-          <TabSubmenu icon="Circle" label={t("Tab color")}>
+          <TabSubmenu inline={inlineSubmenus} icon="Circle" label={t("Tab color")}>
             <TabColorOptions
               entry={entry}
               appearance={appearance}
@@ -138,7 +141,7 @@ export function TabActionsContextMenu({
             />
           </TabSubmenu>
           {project === undefined ? null : (
-            <TabSubmenu icon="Folder" label={t("Project")}>
+            <TabSubmenu inline={inlineSubmenus} icon="Folder" label={t("Project")}>
               {project.name === undefined ? null : (
                 <ContextMenu.Item
                   className="bb-chat-tab-context-menu-item"
@@ -176,6 +179,7 @@ export function TabActionsContextMenu({
           )}
           {settings.values?.enableWorkspaces !== false ? (
             <TabSubmenu
+              inline={inlineSubmenus}
               icon="ListTodo"
               label={t("Show in workspaces")}
               className="bb-chat-tabs-membership-menu"
@@ -207,16 +211,41 @@ export function TabActionsContextMenu({
 }
 
 function TabSubmenu({
+  inline,
   icon,
   label,
   className,
   children,
 }: {
+  inline: boolean;
   icon: "Circle" | "Folder" | "ListTodo";
   label: string;
   className?: string;
   children: ReactNode;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  if (inline)
+    return (
+      <>
+        <ContextMenu.Item
+          className="bb-chat-tab-context-menu-item bb-chat-tabs-membership-trigger"
+          aria-expanded={expanded}
+          onSelect={(event) => {
+            event.preventDefault();
+            setExpanded((value) => !value);
+          }}
+        >
+          <Icon name={icon} aria-hidden />
+          {label}
+          <Icon name="ChevronDown" className="bb-chat-tabs-inline-chevron" aria-hidden />
+        </ContextMenu.Item>
+        {expanded ? (
+          <ContextMenu.Group className="bb-chat-tabs-inline-submenu" aria-label={label}>
+            {children}
+          </ContextMenu.Group>
+        ) : null}
+      </>
+    );
   return (
     <ContextMenu.Sub>
       <ContextMenu.SubTrigger className="bb-chat-tab-context-menu-item bb-chat-tabs-membership-trigger">

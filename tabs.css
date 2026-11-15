@@ -1653,7 +1653,10 @@ section:has(> [data-bb-plugin-root][data-bb-plugin="tabs"] > .bb-chat-tabs-homep
 .bb-chat-tab-context-menu {
   z-index: 100;
   min-width: 7rem;
-  overflow: hidden;
+  /* Inline submenus on compact layouts can outgrow the viewport: scroll, don't overflow. */
+  max-height: var(--radix-context-menu-content-available-height, 100dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.25rem;
   color: var(--popover-foreground, var(--foreground));
   background: var(--popover, var(--background));
@@ -1703,6 +1706,42 @@ section:has(> [data-bb-plugin-root][data-bb-plugin="tabs"] > .bb-chat-tabs-homep
   transform: rotate(180deg);
 }
 
+.bb-chat-tab-context-menu-item > .bb-chat-tabs-inline-chevron {
+  margin-inline-start: auto;
+  transition: rotate 160ms ease;
+}
+
+.bb-chat-tab-context-menu-item[aria-expanded="true"] > .bb-chat-tabs-inline-chevron {
+  rotate: 180deg;
+}
+
+.bb-chat-tabs-inline-submenu {
+  margin: 0.125rem 0 0.25rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid var(--border);
+  margin-inline-start: 0.875rem;
+  animation: bb-chat-tabs-inline-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes bb-chat-tabs-inline-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-chat-tabs-inline-submenu,
+  .bb-chat-tabs-inline-chevron {
+    animation: none;
+    transition: none;
+  }
+}
+
 .bb-chat-tabs-membership-menu {
   max-width: min(20rem, calc(100vw - 1rem));
   max-height: 70dvh;
@@ -1731,8 +1770,7 @@ section:has(> [data-bb-plugin-root][data-bb-plugin="tabs"] > .bb-chat-tabs-homep
 }
 
 @media (max-width: 767px), (pointer: coarse) {
-  .bb-chat-tabs-membership-trigger,
-  .bb-chat-tabs-membership-menu .bb-chat-tab-context-menu-item {
+  .bb-chat-tab-context-menu-item {
     min-height: 44px;
     box-sizing: border-box;
   }

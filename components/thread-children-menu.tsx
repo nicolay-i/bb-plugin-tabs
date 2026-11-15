@@ -1,9 +1,11 @@
 import {
+  Fragment,
   useEffect,
   useImperativeHandle,
   useRef,
   useState,
   type PointerEvent,
+  type ReactNode,
   type Ref,
 } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
@@ -21,6 +23,8 @@ interface ThreadChildrenMenuProps {
   locale?: PluginLocale;
   /** The open chat: marked in the menu, with every submenu on its path. */
   currentThreadId?: string | null;
+  /** Narrow/touch layouts: show nested subthreads as an indented tree instead of flyouts. */
+  inlineSubmenus?: boolean;
   onOpen: (thread: TabCandidate) => void;
   controllerRef?: Ref<ThreadChildrenMenuHandle>;
 }
@@ -37,6 +41,7 @@ export function ThreadChildrenMenu({
   hasUnread = false,
   locale = "en",
   currentThreadId = null,
+  inlineSubmenus = false,
   onOpen,
   controllerRef,
 }: ThreadChildrenMenuProps) {
@@ -150,70 +155,89 @@ export function ThreadChildrenMenu({
       </>
     );
   };
-  const items = (nodes: readonly ChildThreadNode[]) =>
+  const leaf = (node: ChildThreadNode, depth = 0) => (
+    <DropdownMenu.Item
+      key={node.threadId}
+      className="bb-chat-tabs-child-item"
+      style={depth > 0 ? { paddingInlineStart: `${0.5 + depth * 1}rem` } : undefined}
+      data-thread-id={node.threadId}
+      data-current={current(node)}
+      aria-current={current(node)}
+      aria-label={itemLabel(node)}
+      onSelect={() => choose(node)}
+    >
+      {content(node)}
+    </DropdownMenu.Item>
+  );
+  const tree = (nodes: readonly ChildThreadNode[], depth: number): ReactNode[] =>
     nodes.map((node) =>
       node.children.length === 0 ? (
-        <DropdownMenu.Item
-          key={node.threadId}
-          className="bb-chat-tabs-child-item"
-          data-thread-id={node.threadId}
-          data-current={current(node)}
-          aria-current={current(node)}
-          aria-label={itemLabel(node)}
-          onSelect={() => choose(node)}
-        >
-          {content(node)}
-        </DropdownMenu.Item>
+        leaf(node, depth)
       ) : (
-        <DropdownMenu.Sub key={node.threadId}>
-          <DropdownMenu.SubTrigger
-            className="bb-chat-tabs-child-item"
-            data-thread-id={node.threadId}
-            data-current={current(node)}
-            aria-current={current(node)}
-            aria-label={itemLabel(node)}
-            onClick={(event) => {
-              // Touch users can tap the arrow to expand, or the title to open the chat.
-              if (
-                event.target instanceof Element &&
-                event.target.closest(".bb-chat-tabs-child-expand")
-              )
-                return;
-              event.preventDefault();
-              choose(node);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                choose(node);
-              }
-            }}
-          >
-            {content(node)}
-            <span
-              className="bb-chat-tabs-child-expand"
-              title={t("Subthreads of “{title}”", { title: label(node) })}
-              aria-hidden
-            >
-              <Icon name="ChevronRight" className="bb-chat-tabs-child-chevron" />
-            </span>
-          </DropdownMenu.SubTrigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.SubContent
-              className="bb-chat-tabs-child-menu"
-              sideOffset={4}
-              collisionPadding={8}
-              aria-label={t("Subthreads of “{title}”", { title: label(node) })}
-              aria-labelledby={undefined}
-              onPointerEnter={keepOpen}
-              onPointerLeave={leave}
-            >
-              {items(node.children)}
-            </DropdownMenu.SubContent>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Sub>
+        <Fragment key={node.threadId}>
+          {leaf(node, depth)}
+          <DropdownMenu.Group aria-label={t("Subthreads of “{title}”", { title: label(node) })}>
+            {tree(node.children, depth + 1)}
+          </DropdownMenu.Group>
+        </Fragment>
       ),
     );
+  const items = (nodes: readonly ChildThreadNode[]) =>
+    inlineSubmenus
+      ? tree(nodes, 0)
+      : nodes.map((node) =>
+          node.children.length === 0 ? (
+            leaf(node)
+          ) : (
+            <DropdownMenu.Sub key={node.threadId}>
+              <DropdownMenu.SubTrigger
+                className="bb-chat-tabs-child-item"
+                data-thread-id={node.threadId}
+                data-current={current(node)}
+                aria-current={current(node)}
+                aria-label={itemLabel(node)}
+                onClick={(event) => {
+                  // Touch users can tap the arrow to expand, or the title to open the chat.
+                  if (
+                    event.target instanceof Element &&
+                    event.target.closest(".bb-chat-tabs-child-expand")
+                  )
+                    return;
+                  event.preventDefault();
+                  choose(node);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    choose(node);
+                  }
+                }}
+              >
+                {content(node)}
+                <span
+                  className="bb-chat-tabs-child-expand"
+                  title={t("Subthreads of “{title}”", { title: label(node) })}
+                  aria-hidden
+                >
+                  <Icon name="ChevronRight" className="bb-chat-tabs-child-chevron" />
+                </span>
+              </DropdownMenu.SubTrigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.SubContent
+                  className="bb-chat-tabs-child-menu"
+                  sideOffset={4}
+                  collisionPadding={8}
+                  aria-label={t("Subthreads of “{title}”", { title: label(node) })}
+                  aria-labelledby={undefined}
+                  onPointerEnter={keepOpen}
+                  onPointerLeave={leave}
+                >
+                  {items(node.children)}
+                </DropdownMenu.SubContent>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Sub>
+          ),
+        );
 
   const accessibleLabel =
     workingCount > 0

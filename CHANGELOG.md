@@ -18,6 +18,7 @@ All notable changes to Chat Tabs are documented here.
 
 ### Fixed
 
+- On narrow and touch layouts, expand tab menu submenus inside the same menu and show nested subthreads as an indented tree, instead of flyouts that went off the left edge of a 390 px screen.
 - Refresh today/yesterday labels at local midnight while the chat list remains open, without rereading message history.
 
 ## 0.1.16
