@@ -11,6 +11,7 @@ All notable changes to Chat Tabs are documented here.
 
 ### Performance
 
+- Prepare normalized chat/project metadata once per search snapshot and reuse it while typing. Rank lightweight candidates before resolving statuses and nested activity for the matching results; reuse the server's normalized snapshot within its existing metadata cache. Preserve ranking, archive filtering, and keyboard order.
 - Reuse locale-specific date formatters across rows and menu reopenings instead of constructing new Intl formatters on each render.
 - Load dates only for visible items of an open menu, with at most two concurrent client requests. Share server reads, cache requested chats, and inspect only new event sequences after the first read; unchanged results and closed-menu invalidations do not trigger date rendering. Reads are bounded to 500 item events; unknown dates remain empty instead of using an unrelated timestamp.
 

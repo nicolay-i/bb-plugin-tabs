@@ -106,7 +106,7 @@ import {
   tabAppearanceTitle,
   type TabAppearance,
 } from "./lib/tab-appearance";
-import { fuzzyChatSearch } from "./lib/fuzzy-chat-search";
+import { createFuzzyChatSearch } from "./lib/fuzzy-chat-search";
 import { chatMenuTree, type ChatMenuNode } from "./lib/chat-menu-tree";
 import { Icon } from "./components/ui/icon";
 import { SubthreadBadge } from "./components/subthread-badge";
@@ -939,6 +939,12 @@ interface PresentedTab {
   unavailableReason: TabHistoryUnavailableReason | null;
 }
 
+type SearchTab = Pick<
+  PresentedTab,
+  "entry" | "title" | "projectName" | "isSubthread" | "unavailableReason"
+>;
+const EMPTY_SEARCH_CANDIDATES: (TabCandidate & { archived?: boolean; projectName?: string })[] = [];
+
 function ChatMenuBranch({
   node,
   render,
@@ -949,12 +955,12 @@ function ChatMenuBranch({
   return render(node.tab, node.children);
 }
 
-function buildPresentedTabs(
+function buildSearchableTabs(
   state: TabsState,
   projects: readonly { id: string; name: string; isPersonal: boolean }[],
   workIndex: ThreadWorkIndex,
   locale: PluginLocale = "en",
-): PresentedTab[] {
+): SearchTab[] {
   const threadsById = workIndex.threadsById;
   const projectsById = new Map(projects.map((project) => [project.id, project]));
 
@@ -968,13 +974,6 @@ function buildPresentedTabs(
         isSubthread: Boolean(
           liveThread === undefined ? entry.parentThreadId : liveThread.parentThreadId,
         ),
-        hasNestedWork: hasNestedThreadWork(entry.threadId, workIndex),
-        hasNestedWaiting:
-          liveThread !== undefined && hasNestedThreadPendingInteraction(liveThread.id, workIndex),
-        isUnread: liveThread?.isUnread ?? false,
-        isWorking: hasThreadTreeWork(entry.threadId, workIndex),
-        isWaiting:
-          liveThread !== undefined && hasThreadTreePendingInteraction(liveThread.id, workIndex),
         projectName: liveProject?.isPersonal
           ? translate(locale, "Personal")
           : liveProject?.name || translate(locale, "Project"),
@@ -985,6 +984,27 @@ function buildPresentedTabs(
         unavailableReason: null,
       };
     });
+}
+
+function buildPresentedTabs(
+  state: TabsState,
+  projects: readonly { id: string; name: string; isPersonal: boolean }[],
+  workIndex: ThreadWorkIndex,
+  locale: PluginLocale = "en",
+): PresentedTab[] {
+  return buildSearchableTabs(state, projects, workIndex, locale).map((tab) => {
+    const liveThread = workIndex.threadsById.get(tab.entry.threadId);
+    return {
+      ...tab,
+      hasNestedWork: hasNestedThreadWork(tab.entry.threadId, workIndex),
+      hasNestedWaiting:
+        liveThread !== undefined && hasNestedThreadPendingInteraction(liveThread.id, workIndex),
+      isUnread: liveThread?.isUnread ?? false,
+      isWorking: hasThreadTreeWork(tab.entry.threadId, workIndex),
+      isWaiting:
+        liveThread !== undefined && hasThreadTreePendingInteraction(liveThread.id, workIndex),
+    };
+  });
 }
 
 function buildPresentedHistoryTabs(
@@ -1182,7 +1202,7 @@ function ChatTabsOverlay() {
     query: string;
     candidates: (TabCandidate & { archived?: boolean; projectName?: string })[];
     pending: boolean;
-  }>({ query: "", candidates: [], pending: false });
+  }>({ query: "", candidates: EMPTY_SEARCH_CANDIDATES, pending: false });
   const [selectedSearchIndex, setSelectedSearchIndex] = useState(-1);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const lastShiftReleaseRef = useRef<number | null>(null);
@@ -1743,16 +1763,22 @@ function ChatTabsOverlay() {
     if (!tabListMenuOpen || !searchActive) return;
     let cancelled = false;
     const query = tabSearch.trim().slice(0, 300);
-    setRemoteSearch({ query, candidates: [], pending: true });
+    setRemoteSearch({ query, candidates: EMPTY_SEARCH_CANDIDATES, pending: true });
     const timer = window.setTimeout(() => {
       void resolveRpcRef.current
         .call("tabs_search", { query, includeArchived: searchArchivedChats })
         .then(({ candidates }) => {
-          if (!cancelled) setRemoteSearch({ query, candidates, pending: false });
+          if (!cancelled)
+            setRemoteSearch({
+              query,
+              candidates: candidates.length ? candidates : EMPTY_SEARCH_CANDIDATES,
+              pending: false,
+            });
         })
         .catch(() => {
           // Keep immediate local results if an older server or a request is unavailable.
-          if (!cancelled) setRemoteSearch({ query, candidates: [], pending: false });
+          if (!cancelled)
+            setRemoteSearch({ query, candidates: EMPTY_SEARCH_CANDIDATES, pending: false });
         });
     }, 250);
     return () => {
@@ -1762,8 +1788,12 @@ function ChatTabsOverlay() {
   }, [tabListMenuOpen, searchActive, tabSearch, searchArchivedChats]);
   const searchPending =
     searchActive && remoteSearch.query === tabSearch.trim().slice(0, 300) && remoteSearch.pending;
-  const searchResults = useMemo(() => {
-    if (!tabListMenuOpen || !searchActive) return [];
+  const currentRemoteCandidates =
+    remoteSearch.query === tabSearch.trim().slice(0, 300)
+      ? remoteSearch.candidates
+      : EMPTY_SEARCH_CANDIDATES;
+  const searchCandidates = useMemo(() => {
+    if (!tabListMenuOpen) return [];
     const excluded = new Set(
       history.entries
         .filter(
@@ -1785,10 +1815,9 @@ function ChatTabsOverlay() {
         archived: thread.isArchived,
         ...(thread.parentThreadId ? { parentThreadId: thread.parentThreadId } : {}),
       }));
-    const remoteCandidates =
-      remoteSearch.query === tabSearch.trim().slice(0, 300)
-        ? remoteSearch.candidates.filter((candidate) => !candidate.archived || searchArchivedChats)
-        : [];
+    const remoteCandidates = currentRemoteCandidates.filter(
+      (candidate) => !candidate.archived || searchArchivedChats,
+    );
     const remoteProjectNames = new Map(
       remoteCandidates
         .filter((candidate) => candidate.projectName !== undefined)
@@ -1801,7 +1830,7 @@ function ChatTabsOverlay() {
         .filter((candidate) => candidate.archived)
         .map((candidate) => candidate.threadId),
     );
-    const additional = buildPresentedTabs(
+    const additional = buildSearchableTabs(
       {
         version: 1,
         entries: mergedCandidates.map((candidate) => ({
@@ -1825,28 +1854,23 @@ function ChatTabsOverlay() {
       seen.add(tab.entry.threadId);
       return true;
     });
-    return fuzzyChatSearch(
-      candidates.map((tab) => ({
-        ...tab,
-        // The server knows projects outside the currently loaded sidebar too.
-        isSubthread:
-          tab.isSubthread ||
-          mergedCandidates.some(
-            (candidate) =>
-              candidate.threadId === tab.entry.threadId && candidate.parentThreadId !== undefined,
-          ),
-        projectName: knownProjectIds.has(tab.entry.projectId)
-          ? tab.projectName
-          : (remoteProjectNames.get(tab.entry.projectId) ?? tab.projectName),
-      })),
-      tabSearch,
+    const subthreadIds = new Set(
+      mergedCandidates
+        .filter((candidate) => candidate.parentThreadId !== undefined)
+        .map((candidate) => candidate.threadId),
     );
+    return candidates.map((tab) => ({
+      ...tab,
+      // The server knows projects outside the currently loaded sidebar too.
+      isSubthread: tab.isSubthread || subthreadIds.has(tab.entry.threadId),
+      projectName: knownProjectIds.has(tab.entry.projectId)
+        ? tab.projectName
+        : (remoteProjectNames.get(tab.entry.projectId) ?? tab.projectName),
+    }));
   }, [
     searchableTabs,
     tabListMenuOpen,
-    searchActive,
-    tabSearch,
-    remoteSearch,
+    currentRemoteCandidates,
     sidebar.threads,
     sidebar.projects,
     workIndex,
@@ -1854,6 +1878,20 @@ function ChatTabsOverlay() {
     history.entries,
     searchArchivedChats,
   ]);
+  const searchIndex = useMemo(() => createFuzzyChatSearch(searchCandidates), [searchCandidates]);
+  const searchResults = useMemo(() => {
+    if (!tabListMenuOpen || !searchActive) return [];
+    const matches = searchIndex(tabSearch);
+    const presented = new Map(
+      buildPresentedTabs(
+        { version: 1, entries: matches.map((tab) => tab.entry) },
+        sidebar.projects,
+        workIndex,
+        locale,
+      ).map((tab) => [tab.entry.threadId, tab]),
+    );
+    return matches.map((tab) => ({ ...presented.get(tab.entry.threadId)!, ...tab }));
+  }, [tabListMenuOpen, searchActive, searchIndex, tabSearch, sidebar.projects, workIndex, locale]);
   const menuTree = useMemo(() => {
     if (!tabListMenuOpen || !showChatListAsTree) return { pinned: [], history: [] };
     const menuTabs: PresentedTab[] = [...menuPinnedTabs, ...menuHistoryTabs].map((tab) => ({
@@ -1920,6 +1958,9 @@ function ChatTabsOverlay() {
   const navigableMenuTabs = (
     searchActive ? searchResults : [...displayedPinnedTabs, ...visibleHistoryMenuTabs]
   ).filter((tab) => tab.unavailableReason === null);
+  const menuNavigationIndex = new Map(
+    navigableMenuTabs.map((tab, index) => [tab.entry.threadId, index]),
+  );
   const tabListMenuHasNavigation =
     showTabListButton && menuPinnedTabs.length + menuHistoryTabs.length > 1;
 
@@ -2551,9 +2592,7 @@ function ChatTabsOverlay() {
     tab: PresentedTab,
     children: readonly ChatMenuNode<PresentedTab>[] = [],
   ): ReactNode => {
-    const searchIndex = navigableMenuTabs.findIndex(
-      (item) => item.entry.threadId === tab.entry.threadId,
-    );
+    const searchIndex = menuNavigationIndex.get(tab.entry.threadId) ?? -1;
     const unavailableReason = tab.unavailableReason;
     const unavailableLabel =
       unavailableReason === null ? null : unavailableHistoryLabel(unavailableReason, locale);

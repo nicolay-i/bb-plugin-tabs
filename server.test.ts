@@ -534,6 +534,42 @@ describe("Chat Tabs", () => {
     ).toBe("Русский");
   });
 
+  it("reuses normalized search fields until the existing metadata cache expires", async () => {
+    let title = "Original title";
+    const list = vi.fn(async () => [makeThreadResponse({ id: "cached_search", title })]);
+    const host = createFakePluginHost({
+      pluginId: "tabs",
+      sdk: {
+        projects: { list: async () => [] },
+        threads: { list },
+      },
+    });
+    loadedHosts.push(host);
+    await plugin(host.bb);
+    await host.harness.behavior.callRpc("tabs_search", { query: "original" });
+    const normalize = vi.spyOn(String.prototype, "normalize");
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now");
+    try {
+      expect(
+        (await host.harness.behavior.callRpc("tabs_search", { query: "title" })).candidates,
+      ).toHaveLength(1);
+      expect(normalize.mock.contexts.map(String)).not.toContain("Original title");
+      expect(list).toHaveBeenCalledTimes(1);
+      title = "Renamed task";
+      clock.mockReturnValue(now + 31_000);
+      expect(
+        (await host.harness.behavior.callRpc("tabs_search", { query: "renamed" })).candidates[0]
+          ?.title,
+      ).toBe(title);
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(normalize.mock.contexts.map(String)).toContain(title);
+    } finally {
+      normalize.mockRestore();
+      clock.mockRestore();
+    }
+  });
+
   it("searches project names, combines project/title tokens, and returns project metadata for old chats", async () => {
     const projects = vi.fn().mockResolvedValue([
       { id: "proj_office", name: "Офис CRM" },

@@ -29,30 +29,42 @@ function scoreToken(title: string, token: string): number | null {
   return 30 + start + gaps;
 }
 
+/** Normalize stable chat metadata once; rebuild when the source snapshot changes. */
+export function createFuzzyChatSearch<T extends SearchableChat>(chats: readonly T[]) {
+  const indexed = chats.map((chat, index) => ({
+    chat,
+    index,
+    title: normalize(chat.title),
+    projectName: normalize(chat.projectName ?? ""),
+  }));
+  return (query: string, limit = 30): T[] => {
+    const tokens = normalize(query).trim().split(/\s+/u).filter(Boolean);
+    if (tokens.length === 0) return [];
+    return indexed
+      .map(({ chat, index, title, projectName }) => {
+        let score = 0;
+        for (const token of tokens) {
+          // Tokens may match either field, e.g. “Office migration”. Keep fields
+          // separate so a fuzzy token cannot accidentally span their boundary.
+          const titleScore = scoreToken(title, token);
+          const projectScore = scoreToken(projectName, token);
+          if (titleScore === null && projectScore === null) return null;
+          score += Math.min(titleScore ?? Infinity, projectScore ?? Infinity);
+        }
+        return { chat, index, score };
+      })
+      .filter((match): match is { chat: T; index: number; score: number } => match !== null)
+      .sort((a, b) => a.score - b.score || a.index - b.index)
+      .slice(0, limit)
+      .map(({ chat }) => chat);
+  };
+}
+
 export function fuzzyChatSearch<T extends SearchableChat>(
   chats: readonly T[],
   query: string,
   limit = 30,
 ): T[] {
-  const tokens = normalize(query).trim().split(/\s+/u).filter(Boolean);
-  if (tokens.length === 0) return [];
-  return chats
-    .map((chat, index) => {
-      const title = normalize(chat.title);
-      const projectName = normalize(chat.projectName ?? "");
-      let score = 0;
-      for (const token of tokens) {
-        // Tokens may match either field, e.g. “Office migration”. Keep fields
-        // separate so a fuzzy token cannot accidentally span their boundary.
-        const titleScore = scoreToken(title, token);
-        const projectScore = scoreToken(projectName, token);
-        if (titleScore === null && projectScore === null) return null;
-        score += Math.min(titleScore ?? Infinity, projectScore ?? Infinity);
-      }
-      return { chat, index, score };
-    })
-    .filter((match): match is { chat: T; index: number; score: number } => match !== null)
-    .sort((a, b) => a.score - b.score || a.index - b.index)
-    .slice(0, limit)
-    .map(({ chat }) => chat);
+  if (!query.trim()) return [];
+  return createFuzzyChatSearch(chats)(query, limit);
 }

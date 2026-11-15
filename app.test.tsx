@@ -802,6 +802,60 @@ describe("Chat Tabs", () => {
     },
   );
 
+  it("keeps search score order ahead of pin order and reuses normalized metadata while typing", async () => {
+    const state: TabsState = {
+      version: 1,
+      entries: [
+        {
+          threadId: "release_pin",
+          projectId: "p",
+          title: "Prepare release",
+          pinned: true,
+          openedAt: 1,
+        },
+        { threadId: "other_pin", projectId: "p", title: "Other", pinned: true, openedAt: 2 },
+      ],
+    };
+    const slot = renderSlot<{}, typeof rpcContract>(
+      app.appOverlays[0]!,
+      {},
+      {
+        context: { projectId: "p", threadId: "release_pin" },
+        sidebarThreads: {
+          projects: [{ id: "p", name: "API", isPersonal: false }],
+          threads: [
+            sidebarThread("release_pin", "p", "Prepare release"),
+            sidebarThread("other_pin", "p", "Other"),
+            sidebarThread("release_notes", "p", "Release notes"),
+          ],
+        },
+        rpc: { tabs_list: () => ({ state }), tabs_search: () => ({ candidates: [] }) },
+      },
+    );
+    fireEvent.pointerDown(await slot.findByRole("button", { name: "Open chat list" }), {
+      button: 0,
+    });
+    const search = await slot.findByRole("searchbox", { name: "Search chats by title or project" });
+    const normalize = vi.spyOn(String.prototype, "normalize");
+    try {
+      fireEvent.change(search, { target: { value: "rel" } });
+      fireEvent.change(search, { target: { value: "release" } });
+      await slot.findByRole("menuitem", { name: /Release notes/ });
+      expect(
+        [
+          ...document.querySelectorAll(".bb-chat-tabs-list-menu-search-results [data-thread-id]"),
+        ].map((item) => item.getAttribute("data-thread-id")),
+      ).toEqual(["release_notes", "release_pin"]);
+      expect(normalize.mock.contexts.map(String)).not.toContain("Prepare release");
+      expect(normalize.mock.contexts.map(String)).not.toContain("Release notes");
+      fireEvent.keyDown(search, { key: "ArrowDown" });
+      fireEvent.keyDown(search, { key: "Enter" });
+      expect(slot.sidebarActionCalls).toContainEqual({ method: "open", threadId: "release_notes" });
+    } finally {
+      normalize.mockRestore();
+    }
+  });
+
   it("filters local chats by project and preserves remote project matches outside the sidebar", async () => {
     const state: TabsState = {
       version: 1,

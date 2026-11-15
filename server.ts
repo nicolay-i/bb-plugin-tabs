@@ -13,7 +13,7 @@ import {
   SIDECHAT_ACTIVITY_CHANGED_CHANNEL,
   type SidechatActivity,
 } from "./lib/thread-work";
-import { fuzzyChatSearch } from "./lib/fuzzy-chat-search";
+import { createFuzzyChatSearch } from "./lib/fuzzy-chat-search";
 import { z } from "zod";
 import {
   createEmptyTabHistory,
@@ -872,11 +872,12 @@ export default async function plugin(bb: BbPluginApi) {
 
   // Read only chat/project metadata, not message content. Shared across renderers.
   type SearchCandidate = TabCandidate & { archived?: boolean; projectName?: string };
-  const searchCache = new Map<boolean, { candidates: SearchCandidate[]; expiresAt: number }>();
-  const searchInFlight = new Map<boolean, Promise<SearchCandidate[]>>();
-  const searchCandidates = async (includeArchived: boolean): Promise<SearchCandidate[]> => {
+  type ChatSearch = ReturnType<typeof createFuzzyChatSearch<SearchCandidate>>;
+  const searchCache = new Map<boolean, { search: ChatSearch; expiresAt: number }>();
+  const searchInFlight = new Map<boolean, Promise<ChatSearch>>();
+  const searchCandidates = async (includeArchived: boolean): Promise<ChatSearch> => {
     const cached = searchCache.get(includeArchived);
-    if (cached !== undefined && cached.expiresAt > Date.now()) return cached.candidates;
+    if (cached !== undefined && cached.expiresAt > Date.now()) return cached.search;
     const existing = searchInFlight.get(includeArchived);
     if (existing !== undefined) return existing;
     const operation = (async () => {
@@ -917,8 +918,9 @@ export default async function plugin(bb: BbPluginApi) {
           if (page.length < pageSize) break;
         }
       }
-      searchCache.set(includeArchived, { candidates, expiresAt: Date.now() + 30_000 });
-      return candidates;
+      const search = createFuzzyChatSearch(candidates);
+      searchCache.set(includeArchived, { search, expiresAt: Date.now() + 30_000 });
+      return search;
     })();
     searchInFlight.set(includeArchived, operation);
     try {
@@ -995,7 +997,7 @@ export default async function plugin(bb: BbPluginApi) {
         };
       }),
     tabs_search: async ({ query, includeArchived }) => ({
-      candidates: fuzzyChatSearch(await searchCandidates(includeArchived === true), query),
+      candidates: (await searchCandidates(includeArchived === true))(query),
     }),
     tabs_list: async (input) => {
       // Multiple renderer surfaces or Strict Mode can request the same snapshot
