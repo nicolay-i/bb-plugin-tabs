@@ -7,6 +7,16 @@ All notable changes to Chat Tabs are documented here.
 ### Added
 
 - Mark the open chat in the subthread menu, and every nested submenu on the path to it, so the selected subthread stands out among similarly named siblings.
+- Show the last message date for pinned and recent chats in the chat list, search results, and nested menus. Use localized today/yesterday labels and a full timestamp tooltip; dates come from actual user and completed assistant message events, not thread updates or visits.
+
+### Performance
+
+- Reuse locale-specific date formatters across rows and menu reopenings instead of constructing new Intl formatters on each render.
+- Load dates only for visible items of an open menu, with at most two concurrent client requests. Share server reads, cache requested chats, and inspect only new event sequences after the first read; unchanged results and closed-menu invalidations do not trigger date rendering. Reads are bounded to 500 item events; unknown dates remain empty instead of using an unrelated timestamp.
+
+### Fixed
+
+- Refresh today/yesterday labels at local midnight while the chat list remains open, without rereading message history.
 
 ## 0.1.16
 

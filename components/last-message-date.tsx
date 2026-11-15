@@ -48,6 +48,21 @@ export function LastMessageDates({ open, children }: { open: boolean; children: 
       mounted.current = false;
     };
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const scheduleMidnight = () => {
+      const now = new Date(Date.now());
+      const midnight = new Date(now);
+      midnight.setHours(24, 0, 0, 0);
+      timer = setTimeout(() => {
+        notify();
+        scheduleMidnight();
+      }, midnight.getTime() - now.getTime());
+    };
+    scheduleMidnight();
+    return () => clearTimeout(timer);
+  }, [open, notify]);
   useRealtime("tabs-last-message-changed", (payload) => {
     if (
       typeof payload !== "object" ||
@@ -158,6 +173,28 @@ export function LastMessageDates({ open, children }: { open: boolean; children: 
   );
 }
 
+const dateFormatters = new Map<
+  PluginLocale,
+  {
+    short: Intl.DateTimeFormat;
+    full: Intl.DateTimeFormat;
+    relative: Intl.RelativeTimeFormat;
+  }
+>();
+
+function messageDateFormatters(locale: PluginLocale) {
+  let formatters = dateFormatters.get(locale);
+  if (!formatters) {
+    formatters = {
+      short: new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }),
+      full: new Intl.DateTimeFormat(locale, { dateStyle: "full", timeStyle: "long" }),
+      relative: new Intl.RelativeTimeFormat(locale, { numeric: "auto" }),
+    };
+    dateFormatters.set(locale, formatters);
+  }
+  return formatters;
+}
+
 function formatMessageDate(date: Date, locale: PluginLocale): string {
   const today = new Date(Date.now());
   const yesterday = new Date(today);
@@ -167,16 +204,9 @@ function formatMessageDate(date: Date, locale: PluginLocale): string {
     date.getMonth() === other.getMonth() &&
     date.getDate() === other.getDate();
   if (sameDay(today) || sameDay(yesterday)) {
-    return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(
-      sameDay(today) ? 0 : -1,
-      "day",
-    );
+    return messageDateFormatters(locale).relative.format(sameDay(today) ? 0 : -1, "day");
   }
-  return new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(date);
+  return messageDateFormatters(locale).short.format(date);
 }
 
 export function LastMessageDate({ threadId, locale }: { threadId: string; locale: PluginLocale }) {
@@ -196,10 +226,7 @@ export function LastMessageDate({ threadId, locale }: { threadId: string; locale
       {date ? (
         <time
           dateTime={date.toISOString()}
-          title={`${new Intl.DateTimeFormat(locale, {
-            dateStyle: "full",
-            timeStyle: "long",
-          }).format(date)} (${date.toISOString()})`}
+          title={`${messageDateFormatters(locale).full.format(date)} (${date.toISOString()})`}
         >
           {formatMessageDate(date, locale)}
         </time>

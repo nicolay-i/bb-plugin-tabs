@@ -3,6 +3,7 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PluginRpcTestHandlers } from "@get-bb/plugin-sdk/testing/app";
 import type { rpcContract } from "../server";
+import type { PluginLocale } from "../lib/plugin-locale";
 import { LastMessageDate, LastMessageDates } from "./last-message-date";
 
 type Read = PluginRpcTestHandlers<typeof rpcContract>["tabs_last_message"];
@@ -55,14 +56,23 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
-function Menu({ open = true, ids = ["a", "b"] }: { open?: boolean; ids?: string[] }) {
+function Menu({
+  open = true,
+  ids = ["a", "b"],
+  locale = "ru",
+}: {
+  open?: boolean;
+  ids?: string[];
+  locale?: PluginLocale;
+}) {
   return (
     <LastMessageDates open={open}>
       {ids.map((id) => (
         <div key={id} data-row={id}>
-          <LastMessageDate threadId={id} locale="ru" />
+          <LastMessageDate threadId={id} locale={locale} />
         </div>
       ))}
     </LastMessageDates>
@@ -71,6 +81,42 @@ function Menu({ open = true, ids = ["a", "b"] }: { open?: boolean; ids?: string[
 const row = (container: HTMLElement, id: string) => container.querySelector(`[data-row="${id}"]`)!;
 
 describe("lazy menu message dates", () => {
+  it("reuses locale formatters across visible rows and menu reopenings", async () => {
+    const format = vi.spyOn(Intl, "DateTimeFormat");
+    const relative = vi.spyOn(Intl, "RelativeTimeFormat");
+    const view = render(<Menu locale="fr" />);
+    act(() => intersect([...view.container.querySelectorAll("[data-row]")]));
+    await waitFor(() => expect(view.container.querySelectorAll("time")).toHaveLength(2));
+    expect(format).toHaveBeenCalledTimes(2);
+    expect(relative).toHaveBeenCalledTimes(1);
+    view.rerender(<Menu open={false} locale="fr" />);
+    view.rerender(<Menu locale="fr" />);
+    act(() => intersect([...view.container.querySelectorAll("[data-row]")]));
+    await waitFor(() => expect(view.container.querySelectorAll("time")).toHaveLength(2));
+    expect(format).toHaveBeenCalledTimes(2);
+    expect(relative).toHaveBeenCalledTimes(1);
+    expect(hooks.read).toHaveBeenCalledTimes(2);
+  });
+
+  it("updates relative labels at local midnight without rereading events and cancels on close", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 1, 23, 59, 59));
+    hooks.read.mockResolvedValue({ timestamp: new Date(2026, 0, 1, 12).getTime() });
+    const view = render(<Menu ids={["a"]} />);
+    await act(async () => {
+      intersect([row(view.container, "a")]);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(view.container.querySelector("time")?.textContent).toBe("сегодня");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(view.container.querySelector("time")?.textContent).toBe("вчера");
+    expect(hooks.read).toHaveBeenCalledTimes(1);
+    view.rerender(<Menu open={false} ids={["a"]} />);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("does not re-render date cells for no-op observer entries, repeated results, or closed-menu invalidations", async () => {
     const view = render(<Menu ids={["a"]} />);
     act(() => intersect([row(view.container, "a")]));
