@@ -388,9 +388,27 @@ describe("Chat Tabs CSS contracts", () => {
     });
     expectStyle(
       ".bb-chat-tab",
-      { "min-width": "6.75rem", "max-width": "13.5rem", flex: "1 1 13.5rem" },
+      { "min-width": "8.5rem", "max-width": "13.5rem", flex: "1 1 13.5rem" },
       compact,
     );
+  });
+  it("hints at more tabs, keeps close on the active tab and gives touch press feedback", () => {
+    const scrollable = '#bb-chat-tabs-overlay[data-scrollable="true"] .bb-chat-tabs-strip';
+    expectStyle(scrollable, { "padding-inline-end": "1.5rem" }, compact);
+    // JSDOM drops mask-image, so check the source for both writing directions.
+    expect(styles).toMatch(/:dir\(rtl\)\s*\{\s*mask-image: linear-gradient\(to left, black/u);
+    expect(styles).toMatch(
+      /\{\s*padding-inline-end: 1\.5rem;\s*mask-image: linear-gradient\(to right, black/u,
+    );
+    expectStyle(
+      '.bb-chat-tab:not([data-active="true"]) .bb-chat-tab-action',
+      { display: "none" },
+      compact,
+    );
+    expect(value('.bb-chat-tab:not([data-active="true"]):active', "background", compact)).toContain(
+      "var(--bb-chat-tabs-active-background) 50%",
+    );
+    expect(styles).toMatch(/\.bb-chat-tab\s*\{[^}]*-webkit-tap-highlight-color:\s*transparent;/u);
   });
   it("keeps menu controls, bounded content and unavailable statuses consistent", () => {
     expectStyle('.bb-chat-tabs-list-switcher[data-position="right"]', {

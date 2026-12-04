@@ -2,6 +2,12 @@
 
 All notable changes to Chat Tabs are documented here.
 
+## Unreleased
+
+### Changed
+
+- Make the mobile tab strip easier to read: tabs keep a readable width and the strip scrolls instead of squeezing them, the right edge fades when more tabs follow, a tap tints the tab instead of the browser's gray flash, and only the active tab shows the close button. Close any tab from the first item of its context menu.
+
 ## 0.1.17
 
 ### Added

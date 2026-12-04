@@ -858,7 +858,7 @@ describe("Chat Tabs", () => {
     ).toBeTruthy();
   });
 
-  it.each(["button", "middle-click", "keyboard"])(
+  it.each(["button", "menu", "middle-click", "keyboard"])(
     "returns to New chat when the last active tab is closed via %s",
     async (method) => {
       let state: TabsState = {
@@ -897,7 +897,10 @@ describe("Chat Tabs", () => {
       const tab = await slot.findByRole("button", { name: "Last chat" });
       if (method === "button")
         fireEvent.click(slot.getByRole("button", { name: "Close tab “Last chat”" }));
-      else if (method === "middle-click")
+      else if (method === "menu") {
+        fireEvent.contextMenu(tab);
+        fireEvent.click(await slot.findByRole("menuitem", { name: "Close tab" }));
+      } else if (method === "middle-click")
         fireEvent(tab, new MouseEvent("auxclick", { button: 1, bubbles: true }));
       else fireEvent.keyDown(window, { key: "w", ctrlKey: true });
       await waitFor(() =>
@@ -2786,6 +2789,7 @@ describe("Chat Tabs", () => {
     expect(slot.getByRole("menuitem", { name: "Rename" })).toBeTruthy();
     expect(slot.getByRole("menuitem", { name: "Copy link" })).toBeTruthy();
     expect(slot.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Close tab",
       "Copy link",
       "Mark as unread",
       "Unpin",

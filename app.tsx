@@ -3100,6 +3100,7 @@ function ChatTabsOverlay() {
                       }
                       title={title}
                       onArchive={archiveTab}
+                      onClose={(target) => void closeTab(target)}
                       onCopyLink={(target) => void copyThreadLink(target)}
                       onMarkUnread={(target) => void markTabUnread(target)}
                       onRename={setRenameDialogTarget}

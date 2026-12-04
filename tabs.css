@@ -2023,13 +2023,43 @@ section:has(> [data-bb-plugin-root][data-bb-plugin="tabs"] > .bb-chat-tabs-homep
     -webkit-overflow-scrolling: touch;
   }
 
+  /* Static mask: a hint that more tabs follow; the end padding lets the last tab scroll clear of it. */
+  #bb-chat-tabs-overlay[data-scrollable="true"] .bb-chat-tabs-strip {
+    padding-inline-end: 1.5rem;
+    mask-image: linear-gradient(to right, black calc(100% - 1.5rem), transparent);
+  }
+
+  #bb-chat-tabs-overlay[data-scrollable="true"] .bb-chat-tabs-strip:dir(rtl) {
+    mask-image: linear-gradient(to left, black calc(100% - 1.5rem), transparent);
+  }
+
   .bb-chat-tab {
     width: 13.5rem;
-    min-width: 6.75rem;
+    /* Wide enough for a readable title; the strip scrolls instead of squeezing tabs. */
+    min-width: 8.5rem;
     max-width: 13.5rem;
     flex: 1 1 13.5rem;
     border-radius: 0.5rem;
     scroll-snap-align: start;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Touch press feedback: the browser flash is off, so the tab tints like a pointer hover. */
+  .bb-chat-tab:not([data-active="true"]):active {
+    background: color-mix(
+      in oklch,
+      var(--bb-chat-tabs-active-background) 50%,
+      color-mix(in oklch, var(--background) 96%, var(--muted))
+    );
+  }
+
+  .bb-chat-tab[data-colored="true"]:not([data-active="true"]):active {
+    background: color-mix(in srgb, var(--bb-chat-tab-color) 18%, var(--background));
+  }
+
+  /* Close stays on the active tab only; other tabs close from the long-press menu. */
+  .bb-chat-tab:not([data-active="true"]) .bb-chat-tab-action {
+    display: none;
   }
 
   .bb-chat-tab-select {

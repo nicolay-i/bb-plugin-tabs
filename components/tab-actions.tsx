@@ -55,6 +55,7 @@ interface TabActionsContextMenuProps {
   onSetColor: (threadId: string, color: number | null) => void;
   onSetFavorite: (entry: TabEntry, favorite: boolean) => void;
   onArchive: (entry: TabEntry) => void;
+  onClose: (entry: TabEntry) => void;
   onCopyLink: (entry: TabEntry) => void;
   onMarkUnread: (entry: TabEntry) => void;
   onRename: (target: RenameTabTarget) => void;
@@ -76,6 +77,7 @@ export function TabActionsContextMenu({
   onSetColor,
   onSetFavorite,
   onArchive,
+  onClose,
   onCopyLink,
   onMarkUnread,
   onRename,
@@ -103,6 +105,14 @@ export function TabActionsContextMenu({
             if (open !== null) window.setTimeout(open, 0);
           }}
         >
+          <ContextMenu.Item
+            className="bb-chat-tab-context-menu-item"
+            onSelect={() => onClose(entry)}
+          >
+            <Icon name="X" aria-hidden />
+            {t("Close tab")}
+          </ContextMenu.Item>
+          <ContextMenu.Separator className="bb-chat-tab-context-menu-separator" />
           <ContextMenu.Item
             className="bb-chat-tab-context-menu-item"
             onSelect={() => onCopyLink(entry)}
