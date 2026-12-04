@@ -192,6 +192,24 @@ describe("Chat Tabs CSS contracts", () => {
     expectStyle(".bb-chat-tab-action", { "margin-inline-end": "0.25rem" });
     expect(value(".bb-chat-tabs-shell", "border-bottom")).toBe("");
   });
+  it("eases hover on inactive pointer tabs with paint-only properties", () => {
+    const transition = value(".bb-chat-tab", "transition");
+    for (const property of ["background-color", "border-color", "color"])
+      expect(transition).toContain(property);
+    expect(transition).not.toMatch(/width|height|transform|all/u);
+    const hover = "(hover: hover) and (pointer: fine)";
+    expect(value('.bb-chat-tab:not([data-active="true"]):hover', "background", hover)).toContain(
+      "var(--bb-chat-tabs-active-background) 50%",
+    );
+    expect(
+      value(
+        '.bb-chat-tab[data-colored="true"]:not([data-active="true"]):hover',
+        "background",
+        hover,
+      ),
+    ).toContain("var(--bb-chat-tab-color) 18%");
+    expectStyle(".bb-chat-tab", { transition: "none" }, "(prefers-reduced-motion: reduce)");
+  });
   it("shows drag feedback without allocating space for inactive drop targets", () => {
     expectStyle('.bb-chat-tab[data-dragging="true"]', { opacity: "0.52" });
     expectStyle(".bb-chat-tab-drop-slot", { width: "0px", display: "none" });

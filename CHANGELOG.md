@@ -12,6 +12,7 @@ All notable changes to Chat Tabs are documented here.
 
 ### Changed
 
+- Ease the tab hover highlight: inactive tabs fade halfway toward the selected look on mouse hover, colored tabs deepen their color; touch input and reduced motion skip the effect.
 - Animate opening and closing of the tab context menu, the subthread menu, and the rename and project dialogs. Dialogs take focus only after the menu has returned it to the tab; reduced motion disables the animations.
 
 ### Performance
