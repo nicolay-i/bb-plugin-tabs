@@ -492,8 +492,8 @@ describe("Chat Tabs CSS contracts", () => {
       {
         "z-index": "31",
         display: "block",
-        "--bb-chat-tabs-strip-height": "3.5rem",
-        "--bb-chat-tabs-tab-height": "2.75rem",
+        "--bb-chat-tabs-strip-height": "calc(var(--bb-chat-tabs-tab-height) + 0.75rem)",
+        "--bb-chat-tabs-tab-height": "",
       },
       compact,
     );
@@ -507,12 +507,13 @@ describe("Chat Tabs CSS contracts", () => {
           ?.rule.style.getPropertyPriority("display"),
       ).toBe("important");
     }
-    for (const target of ["list", "new"])
-      expectStyle(
-        `.bb-chat-tabs-${target}-trigger`,
-        { width: "2.75rem", height: "2.75rem" },
-        compact,
-      );
+    // Phones keep the desktop tab size: no taller tabs or strip buttons on short screens.
+    for (const selector of [
+      ".bb-chat-tabs-list-trigger",
+      ".bb-chat-tabs-new-trigger",
+      ".bb-chat-tab-select",
+    ])
+      expectStyle(selector, { width: "", height: "", "min-height": "" }, compact);
     for (const token of ["sidebar-open", "panel-shelf", "panel-full"]) {
       for (const target of ["#bb-chat-tabs-overlay", ".bb-chat-tabs-list-menu"])
         expectStyle(

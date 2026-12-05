@@ -1981,8 +1981,8 @@ section:has(> [data-bb-plugin-root][data-bb-plugin="tabs"] > .bb-chat-tabs-homep
 @media (max-width: 767px), (pointer: coarse) {
   #bb-chat-tabs-overlay[data-docked="true"],
   body:is(body, #bb-chat-tabs-overlay)[data-bb-chat-tabs-layout~="docked"] {
-    --bb-chat-tabs-strip-height: 3.5rem;
-    --bb-chat-tabs-tab-height: 2.75rem;
+    /* Phone screens are short: tabs keep the desktop height; only the scrollbar row is gone. */
+    --bb-chat-tabs-strip-height: calc(var(--bb-chat-tabs-tab-height) + 0.75rem);
   }
 
   #bb-chat-tabs-overlay[data-docked="true"] {
@@ -2009,18 +2009,16 @@ section:has(> [data-bb-plugin-root][data-bb-plugin="tabs"] > .bb-chat-tabs-homep
 
   .bb-chat-tabs-list-switcher {
     padding: 0;
-    flex: 0 0 2.75rem;
+    flex: 0 0 var(--bb-chat-tabs-tab-height);
   }
 
   .bb-chat-tabs-list-trigger,
   .bb-chat-tabs-new-trigger {
-    width: 2.75rem;
-    height: 2.75rem;
     border-radius: 0.5rem;
   }
 
   .bb-chat-tabs-new-switcher {
-    flex: 0 0 2.75rem;
+    flex: 0 0 var(--bb-chat-tabs-tab-height);
     margin-inline-end: 0;
   }
 
@@ -2081,15 +2079,8 @@ section:has(> [data-bb-plugin-root][data-bb-plugin="tabs"] > .bb-chat-tabs-homep
   }
 
   .bb-chat-tab-select {
-    min-height: 2.75rem;
     padding-inline-start: 0.625rem;
     font-size: 0.8125rem;
-  }
-
-  .bb-chat-tab-action {
-    width: 2.5rem;
-    height: 2.5rem;
-    margin-inline-end: 0.125rem;
   }
 
   .bb-chat-tab-drop-slot {

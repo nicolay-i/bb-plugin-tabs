@@ -6,6 +6,7 @@ All notable changes to Chat Tabs are documented here.
 
 ### Changed
 
+- Keep phone tabs and strip buttons at the desktop size instead of the taller 44px touch size, so the strip takes less screen height.
 - Make the mobile tab strip easier to read: tabs keep a readable width and the strip scrolls instead of squeezing them, a tap tints the tab instead of the browser's gray flash, and only the active tab shows the close button. Close any tab from the last item of its context menu.
 - On phones, move the subthread button off the tab strip so titles have room: open the subthread tree from the tab's long-press menu, right after Copy link, which now names the tab at the top. The tree opens under the tab.
 - After closing the active tab, open its right neighbour (or the left one for the last tab) instead of the first tab of the same project.
