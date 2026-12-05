@@ -81,5 +81,15 @@
     "typescript-eslint": "^8.71.1",
     "vaul": "^1.1.2",
     "vitest": "^5.0.0"
+  },
+  "bbMarketplace": {
+    "category": "thread-management",
+    "screenshots": [
+      "./screenshots/tab-strip.jpg",
+      "./screenshots/chat-list.jpg",
+      "./screenshots/tab-menu.jpg",
+      "./screenshots/new-thread-home.jpg",
+      "./screenshots/phone.jpg"
+    ]
   }
 }
