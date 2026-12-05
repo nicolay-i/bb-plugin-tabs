@@ -689,6 +689,75 @@ describe("Chat Tabs", () => {
     },
   );
 
+  it("unfolds chat-list subtrees inside the menu on compact layouts", async () => {
+    const restoreMedia = installMatchMedia(true);
+    try {
+      const entries = [
+        { threadId: "root", projectId: "p", title: "Root chat", pinned: true, openedAt: 1 },
+        {
+          threadId: "child",
+          projectId: "p",
+          title: "Child chat",
+          parentThreadId: "root",
+          pinned: true,
+          openedAt: 2,
+        },
+        {
+          threadId: "grandchild",
+          projectId: "p",
+          title: "Grandchild chat",
+          parentThreadId: "child",
+          pinned: true,
+          openedAt: 3,
+        },
+      ];
+      const state: TabsState = { version: 1, entries };
+      const slot = renderSlot(
+        app.appOverlays[0]!,
+        {},
+        {
+          context: { projectId: "p", threadId: "root" },
+          sidebarThreads: {
+            projects: [{ id: "p", name: "Project", isPersonal: false }],
+            threads: entries.map((e) =>
+              sidebarThread(e.threadId, e.projectId, e.title, {
+                parentThreadId: e.parentThreadId ?? null,
+              }),
+            ),
+          },
+          rpc: { tabs_list: () => ({ state }), tabs_sync_activity: () => ({ state }) },
+        },
+      );
+      await slot.findByRole("button", { name: "Root chat" });
+      fireEvent.pointerDown(slot.getByRole("button", { name: "Open chat list" }), {
+        button: 0,
+        ctrlKey: false,
+      });
+      const root = await slot.findByRole("menuitem", { name: /Root chat/ });
+      expect(root.getAttribute("aria-haspopup")).toBeNull();
+      expect(root.getAttribute("aria-expanded")).toBe("false");
+      const expand = (item: HTMLElement) => {
+        const chevron = item.querySelector(".bb-chat-tabs-child-expand");
+        if (!(chevron instanceof HTMLElement)) throw new Error("Expand control was not found");
+        fireEvent.click(chevron);
+      };
+      expand(root);
+      expect(root.getAttribute("aria-expanded")).toBe("true");
+      const child = await slot.findByRole("menuitem", { name: /Child chat/ });
+      expand(child);
+      await slot.findByRole("menuitem", { name: /Grandchild chat/ });
+      expect(slot.getAllByRole("menu")).toHaveLength(1);
+      fireEvent.click(child);
+      expect(slot.inspection.sidebarActionCalls).toContainEqual({
+        method: "open",
+        threadId: "child",
+        options: undefined,
+      });
+    } finally {
+      restoreMedia();
+    }
+  });
+
   it.each([true, false])(
     "shows message dates for pinned chats in tree/flat menus and search (%s)",
     async (tree) => {

@@ -952,14 +952,27 @@ type SearchTab = Pick<
 >;
 const EMPTY_SEARCH_CANDIDATES: (TabCandidate & { archived?: boolean; projectName?: string })[] = [];
 
+interface InlineBranch {
+  expanded: boolean;
+  toggle: () => void;
+}
+
+/** Owns the expanded state of one chat-list node when subthreads unfold inside the menu. */
 function ChatMenuBranch({
   node,
   render,
 }: {
-  node: ChatMenuNode<PresentedTab>;
-  render: (tab: PresentedTab, children: readonly ChatMenuNode<PresentedTab>[]) => ReactNode;
+  node: Pick<ChatMenuNode<PresentedTab>, "tab"> & {
+    children: readonly ChatMenuNode<PresentedTab>[];
+  };
+  render: (
+    tab: PresentedTab,
+    children: readonly ChatMenuNode<PresentedTab>[],
+    inline: InlineBranch,
+  ) => ReactNode;
 }) {
-  return render(node.tab, node.children);
+  const [expanded, setExpanded] = useState(false);
+  return render(node.tab, node.children, { expanded, toggle: () => setExpanded((v) => !v) });
 }
 
 function buildSearchableTabs(
@@ -2648,7 +2661,10 @@ function ChatTabsOverlay() {
   const renderTabListMenuItem = (
     tab: PresentedTab,
     children: readonly ChatMenuNode<PresentedTab>[] = [],
+    branch?: InlineBranch,
   ): ReactNode => {
+    // Flyout submenus do not fit beside a full-width phone menu; unfold them in place instead.
+    const inline = isCompactTabLayout && children.length > 0 ? branch : undefined;
     const searchIndex = menuNavigationIndex.get(tab.entry.threadId) ?? -1;
     const unavailableReason = tab.unavailableReason;
     const unavailableLabel =
@@ -2663,7 +2679,8 @@ function ChatTabsOverlay() {
         title: tab.title,
       });
     };
-    const MenuItem = children.length > 0 ? DropdownMenu.SubTrigger : DropdownMenu.Item;
+    const MenuItem =
+      children.length > 0 && inline === undefined ? DropdownMenu.SubTrigger : DropdownMenu.Item;
     const item = (
       <MenuItem
         key={tab.entry.threadId}
@@ -2672,6 +2689,7 @@ function ChatTabsOverlay() {
         className="bb-chat-tabs-list-menu-item"
         disabled={unavailableReason !== null && children.length === 0}
         aria-current={active ? "page" : undefined}
+        aria-expanded={inline?.expanded}
         aria-label={
           unavailableLabel === null
             ? undefined
@@ -2682,15 +2700,23 @@ function ChatTabsOverlay() {
         data-unavailable={unavailableReason ?? undefined}
         onPointerMove={children.length > 0 ? undefined : preserveChatSearchFocus}
         onPointerLeave={children.length > 0 ? undefined : preserveChatSearchFocus}
-        onSelect={unavailableReason === null && children.length === 0 ? choose : undefined}
+        onSelect={
+          inline !== undefined
+            ? (event) => event.preventDefault()
+            : unavailableReason === null && children.length === 0
+              ? choose
+              : undefined
+        }
         onClick={
           children.length > 0
             ? (event) => {
                 if (
                   event.target instanceof Element &&
                   event.target.closest(".bb-chat-tabs-child-expand")
-                )
+                ) {
+                  inline?.toggle();
                   return;
+                }
                 event.preventDefault();
                 if (unavailableReason === null) choose();
               }
@@ -2699,7 +2725,13 @@ function ChatTabsOverlay() {
         onKeyDown={
           children.length > 0
             ? (event) => {
-                if (event.key === "Enter" || event.key === " ") {
+                if (
+                  inline !== undefined &&
+                  (event.key === "ArrowRight" || event.key === "ArrowLeft")
+                ) {
+                  event.preventDefault();
+                  if (inline.expanded === (event.key === "ArrowLeft")) inline.toggle();
+                } else if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
                   if (unavailableReason === null) choose();
                 }
@@ -2744,11 +2776,34 @@ function ChatTabsOverlay() {
             aria-hidden
             title={t("Subthreads of “{title}”", { title: tab.title })}
           >
-            <Icon name="ChevronRight" className="bb-chat-tabs-child-chevron" />
+            <Icon
+              name={inline === undefined ? "ChevronRight" : "ChevronDown"}
+              className="bb-chat-tabs-child-chevron"
+            />
           </span>
         ) : null}
       </MenuItem>
     );
+    if (inline !== undefined)
+      return (
+        <Fragment key={tab.entry.threadId}>
+          {item}
+          {inline.expanded ? (
+            <DropdownMenu.Group
+              className="bb-chat-tabs-inline-submenu"
+              aria-label={t("Subthreads of “{title}”", { title: tab.title })}
+            >
+              {children.map((node) => (
+                <ChatMenuBranch
+                  key={node.tab.entry.threadId}
+                  node={node}
+                  render={renderTabListMenuItem}
+                />
+              ))}
+            </DropdownMenu.Group>
+          ) : null}
+        </Fragment>
+      );
     return children.length === 0 ? (
       item
     ) : (
@@ -2783,7 +2838,13 @@ function ChatTabsOverlay() {
           (node) => node.tab.entry.threadId === tab.entry.threadId,
         )
       : undefined;
-    return renderTabListMenuItem(tab, node?.children);
+    return (
+      <ChatMenuBranch
+        key={tab.entry.threadId}
+        node={{ tab, children: node?.children ?? [] }}
+        render={renderTabListMenuItem}
+      />
+    );
   };
 
   const tabListSwitcher = tabListMenuHasNavigation ? (

@@ -1794,7 +1794,8 @@ section:has(> [data-bb-plugin-root][data-bb-plugin="tabs"] > .bb-chat-tabs-homep
   transition: rotate 160ms ease;
 }
 
-.bb-chat-tab-context-menu-item[aria-expanded="true"] > .bb-chat-tabs-inline-chevron {
+.bb-chat-tab-context-menu-item[aria-expanded="true"] > .bb-chat-tabs-inline-chevron,
+.bb-chat-tabs-list-menu-item[aria-expanded="true"] .bb-chat-tabs-child-chevron {
   rotate: 180deg;
 }
 
