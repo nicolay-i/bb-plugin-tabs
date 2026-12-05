@@ -346,6 +346,11 @@ describe("Chat Tabs", () => {
       fireEvent.contextMenu(tab);
       const menu = await slot.findByRole("menu");
       expect(menu.querySelector(".bb-chat-tab-context-menu-title")?.textContent).toBe("Root");
+      // A touch long-press clicks the tab after opening its menu; that click must not navigate.
+      fireEvent.click(tab);
+      expect(slot.inspection.sidebarActionCalls).not.toContainEqual(
+        expect.objectContaining({ method: "open", threadId: "root" }),
+      );
       fireEvent.click(slot.getByRole("menuitem", { name: "Open subthread tree" }));
       fireEvent.click(await slot.findByRole("menuitem", { name: /Child chat/ }));
       await waitFor(() =>

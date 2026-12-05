@@ -11,6 +11,10 @@ All notable changes to Chat Tabs are documented here.
 - After closing the active tab, open its right neighbour (or the left one for the last tab) instead of the first tab of the same project.
 - Tell tab statuses apart by shape: a working chat shows a still ring (grey when only subthreads work) instead of a dot, and an unread chat keeps its dot and gets a bold title.
 
+### Fixed
+
+- A long press on a tab opens its menu without also switching to that chat.
+
 ## 0.1.17
 
 ### Added

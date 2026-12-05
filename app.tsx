@@ -3222,13 +3222,20 @@ function ChatTabsOverlay() {
                               event.stopPropagation();
                               void closeTab(entry);
                             }}
-                            onClick={() =>
+                            onClick={(event) => {
+                              // A touch long-press opens the tab menu and then clicks; keep the route.
+                              if (
+                                event.currentTarget
+                                  .closest(".bb-chat-tab")
+                                  ?.getAttribute("data-state") === "open"
+                              )
+                                return;
                               openThread({
                                 threadId: entry.threadId,
                                 projectId: entry.projectId,
                                 title,
-                              })
-                            }
+                              });
+                            }}
                             onDoubleClick={() => {
                               if (preview) void setPinned(entry.threadId, true);
                             }}
