@@ -3142,6 +3142,13 @@ function ChatTabsOverlay() {
                         data-preview={preview ? "true" : "false"}
                         data-unread={isUnread ? "true" : "false"}
                         draggable={draggable}
+                        onClick={(event) => {
+                          // Gaps around the buttons are tinted on hover too; treat them as the tab.
+                          if (event.target === event.currentTarget)
+                            event.currentTarget
+                              .querySelector<HTMLButtonElement>(".bb-chat-tab-select")
+                              ?.click();
+                        }}
                         onDragEnd={clearTabDrag}
                         onDragStart={(event) => handleTabDragStart(event, entry)}
                         onDragOver={

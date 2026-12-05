@@ -365,6 +365,35 @@ describe("Chat Tabs", () => {
       restoreMedia();
     }
   });
+  it("switches tabs from the hover-tinted gaps around the tab buttons", async () => {
+    const state: TabsState = {
+      version: 1,
+      entries: [
+        { threadId: "root", projectId: "p", title: "Root", pinned: true, openedAt: 1 },
+        { threadId: "other", projectId: "p", title: "Other", pinned: true, openedAt: 2 },
+      ],
+    };
+    const slot = renderSlot<{}, typeof rpcContract>(
+      app.appOverlays[0]!,
+      {},
+      {
+        context: { projectId: "p", threadId: "root" },
+        sidebarThreads: {
+          projects: [{ id: "p", name: "Project", isPersonal: false }],
+          threads: [sidebarThread("root", "p", "Root"), sidebarThread("other", "p", "Other")],
+        },
+        rpc: { tabs_list: () => ({ state }), tabs_sync_activity: () => ({ state }) },
+      },
+    );
+    const tab = (await slot.findByRole("button", { name: "Other" })).closest(".bb-chat-tab");
+    if (!(tab instanceof HTMLElement)) throw new Error("Tab was not found");
+    fireEvent.click(tab);
+    await waitFor(() =>
+      expect(slot.inspection.sidebarActionCalls).toContainEqual(
+        expect.objectContaining({ method: "open", threadId: "other" }),
+      ),
+    );
+  });
   it("keeps the subthread tree out of the desktop tab menu", async () => {
     const state: TabsState = {
       version: 1,
