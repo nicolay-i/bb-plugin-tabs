@@ -57,6 +57,11 @@ describe("Chat Tabs CSS contracts", () => {
     expectStyle(".bb-chat-tab-select", { "align-self": "stretch" });
     expectStyle(".bb-chat-tab", { cursor: "pointer" });
   });
+  it("keeps a touch long press from selecting the tab title", () => {
+    expect(styles).toMatch(
+      /-webkit-touch-callout: none;\s*-webkit-user-select: none;\s*user-select: none;/u,
+    );
+  });
   it("has no document-wide relational predicates while retaining local settings fallback", () => {
     expect(styles).not.toMatch(/\b(?:body|html)\s*:has\(/u);
     expectStyle('body:is(body, #bb-chat-tabs-overlay)[data-bb-chat-tabs-layout~="row-one"]', {

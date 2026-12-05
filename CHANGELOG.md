@@ -16,6 +16,7 @@ All notable changes to Chat Tabs are documented here.
 - A long press on a tab opens its menu without also switching to that chat.
 - Switch tabs from anywhere the hover tint covers: the edges and the gaps around the tab buttons used to highlight without reacting to a click or showing the hand cursor.
 - On phones, the chat list unfolds subthreads inside the same menu instead of a flyout that ran off the right edge.
+- A long press on a tab no longer selects its title on phones.
 
 ## 0.1.17
 

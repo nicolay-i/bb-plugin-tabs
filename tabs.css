@@ -2046,6 +2046,15 @@ section:has(> [data-bb-plugin-root][data-bb-plugin="tabs"] > .bb-chat-tabs-homep
     border-radius: 0.5rem;
     scroll-snap-align: start;
     -webkit-tap-highlight-color: transparent;
+    /* A long press opens the tab menu; it must not also select the title or show the callout. */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .bb-chat-tab-inline-rename {
+    -webkit-user-select: text;
+    user-select: text;
   }
 
   /* Touch press feedback: the browser flash is off, so the tab tints like a pointer hover. */
