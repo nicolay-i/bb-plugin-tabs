@@ -229,6 +229,9 @@ describe("Chat Tabs CSS contracts", () => {
     expect(value('.bb-chat-tab[data-colored="true"][data-active="true"]', "box-shadow")).toBe(
       "inset 0 2px 0 var(--bb-chat-tab-color)",
     );
+    const active = value('.bb-chat-tab[data-colored="true"][data-active="true"]', "background");
+    expect(active).toContain("var(--background)");
+    expect(active).not.toContain("--bb-chat-tabs-active-background");
   });
   it("shows drag feedback without allocating space for inactive drop targets", () => {
     expectStyle('.bb-chat-tab[data-dragging="true"]', { opacity: "0.52" });

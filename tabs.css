@@ -1298,12 +1298,8 @@ body:is(body, #bb-chat-tabs-overlay)[data-bb-chat-tabs-layout~="no-overflow"] {
 }
 
 .bb-chat-tab[data-colored="true"][data-active="true"] {
-  background: color-mix(
-    in srgb,
-    var(--bb-chat-tab-color) 20%,
-    var(--bb-chat-tabs-active-background)
-  );
-  /* Only the active tab carries the top stripe, so a tint alone never reads as selection. */
+  /* Pure tint, never mixed with the grey active fill; the top stripe marks selection. */
+  background: color-mix(in srgb, var(--bb-chat-tab-color) 20%, var(--background));
   box-shadow: inset 0 2px 0 var(--bb-chat-tab-color);
 }
 

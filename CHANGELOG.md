@@ -6,7 +6,7 @@ All notable changes to Chat Tabs are documented here.
 
 ### Changed
 
-- Draw the tab colour stripe on the active tab only; inactive coloured tabs keep just the tint, so the active tab stays obvious.
+- Mark the active coloured tab with the top colour stripe only: inactive coloured tabs keep just the tint, and the active one is a stronger tint instead of a mix with the grey active fill.
 - Keep phone tabs and strip buttons at the desktop size instead of the taller 44px touch size, so the strip takes less screen height.
 - Make the mobile tab strip easier to read: tabs keep a readable width and the strip scrolls instead of squeezing them, a tap tints the tab instead of the browser's gray flash, and only the active tab shows the close button. Close any tab from the last item of its context menu.
 - On phones, move the subthread button off the tab strip so titles have room: open the subthread tree from the tab's long-press menu, right after Copy link, which now names the tab at the top. The tree opens under the tab.
