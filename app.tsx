@@ -1210,7 +1210,7 @@ function ChatTabsOverlay() {
   const modalOpen = renameDialogTarget !== null || projectDialog !== null;
   const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
   const [tabListMenuOpen, setTabListMenuOpen] = useState(false);
-  const currentChildMenu = useRef<ThreadChildrenMenuHandle>(null);
+  const childMenusRef = useRef(new Map<string, ThreadChildrenMenuHandle>());
   const [tabSearch, setTabSearch] = useState("");
   const [remoteSearch, setRemoteSearch] = useState<{
     query: string;
@@ -2554,7 +2554,7 @@ function ChatTabsOverlay() {
           if (commandParentId !== null) threadActions.open(commandParentId);
           return;
         case "children":
-          currentChildMenu.current?.open();
+          if (context.threadId !== null) childMenusRef.current.get(context.threadId)?.open();
           return;
         case "next":
           cycleTabsByKeyboard("next");
@@ -3108,6 +3108,11 @@ function ChatTabsOverlay() {
                       title={title}
                       onArchive={archiveTab}
                       onClose={(target) => void closeTab(target)}
+                      onOpenSubthreads={
+                        childTree.children.length === 0
+                          ? undefined
+                          : () => childMenusRef.current.get(entry.threadId)?.open()
+                      }
                       onCopyLink={(target) => void copyThreadLink(target)}
                       onMarkUnread={(target) => void markTabUnread(target)}
                       onRename={setRenameDialogTarget}
@@ -3262,7 +3267,11 @@ function ChatTabsOverlay() {
                         )}
                         {!editing ? (
                           <ThreadChildrenMenu
-                            controllerRef={active ? currentChildMenu : undefined}
+                            controllerRef={(handle) => {
+                              if (handle === null) childMenusRef.current.delete(entry.threadId);
+                              else childMenusRef.current.set(entry.threadId, handle);
+                            }}
+                            anchorOnly={isCompactTabLayout}
                             title={title}
                             locale={locale}
                             currentThreadId={context.threadId}

@@ -56,6 +56,8 @@ interface TabActionsContextMenuProps {
   onSetFavorite: (entry: TabEntry, favorite: boolean) => void;
   onArchive: (entry: TabEntry) => void;
   onClose: (entry: TabEntry) => void;
+  /** Present when the chat has subthreads; opens their tree once this menu has closed. */
+  onOpenSubthreads?: () => void;
   onCopyLink: (entry: TabEntry) => void;
   onMarkUnread: (entry: TabEntry) => void;
   onRename: (target: RenameTabTarget) => void;
@@ -78,6 +80,7 @@ export function TabActionsContextMenu({
   onSetFavorite,
   onArchive,
   onClose,
+  onOpenSubthreads,
   onCopyLink,
   onMarkUnread,
   onRename,
@@ -105,6 +108,12 @@ export function TabActionsContextMenu({
             if (open !== null) window.setTimeout(open, 0);
           }}
         >
+          {/* On touch the finger covers the tab, so name it in the menu. */}
+          {inlineSubmenus ? (
+            <ContextMenu.Label className="bb-chat-tabs-workspace-menu-label bb-chat-tab-context-menu-title">
+              {title}
+            </ContextMenu.Label>
+          ) : null}
           <ContextMenu.Item
             className="bb-chat-tab-context-menu-item"
             onSelect={() => onClose(entry)}
@@ -113,6 +122,17 @@ export function TabActionsContextMenu({
             {t("Close tab")}
           </ContextMenu.Item>
           <ContextMenu.Separator className="bb-chat-tab-context-menu-separator" />
+          {onOpenSubthreads === undefined ? null : (
+            <ContextMenu.Item
+              className="bb-chat-tab-context-menu-item"
+              onSelect={() => {
+                afterClose.current = onOpenSubthreads;
+              }}
+            >
+              <Icon name="GitBranch" aria-hidden />
+              {t("Open subthread tree")}
+            </ContextMenu.Item>
+          )}
           <ContextMenu.Item
             className="bb-chat-tab-context-menu-item"
             onSelect={() => onCopyLink(entry)}

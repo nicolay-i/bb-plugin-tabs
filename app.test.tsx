@@ -309,6 +309,54 @@ describe("Chat Tabs", () => {
       restoreMedia();
     }
   });
+  it("moves the subthread button into the tab menu on compact layouts", async () => {
+    const restoreMedia = installMatchMedia(true);
+    try {
+      const state: TabsState = {
+        version: 1,
+        entries: [
+          { threadId: "root", projectId: "p", title: "Root", pinned: true, openedAt: 1 },
+          { threadId: "other", projectId: "p", title: "Other", pinned: true, openedAt: 2 },
+        ],
+      };
+      const slot = renderSlot<{}, typeof rpcContract>(
+        app.appOverlays[0]!,
+        {},
+        {
+          context: { projectId: "p", threadId: "other" },
+          sidebarThreads: {
+            projects: [{ id: "p", name: "Project", isPersonal: false }],
+            threads: [
+              sidebarThread("root", "p", "Root"),
+              sidebarThread("other", "p", "Other"),
+              sidebarThread("child", "p", "Child chat", { parentThreadId: "root" }),
+            ],
+          },
+          rpc: { tabs_list: () => ({ state }), tabs_sync_activity: () => ({ state }) },
+        },
+      );
+      const tab = await slot.findByRole("button", { name: "Root" });
+      const trigger = await waitFor(() => {
+        const element = tab.closest(".bb-chat-tab")?.querySelector(".bb-chat-tab-children");
+        if (!(element instanceof HTMLElement)) throw new Error("Subthread anchor was not found");
+        return element;
+      });
+      expect(trigger.getAttribute("data-anchor-only")).toBe("true");
+      expect(trigger.tabIndex).toBe(-1);
+      fireEvent.contextMenu(tab);
+      const menu = await slot.findByRole("menu");
+      expect(menu.querySelector(".bb-chat-tab-context-menu-title")?.textContent).toBe("Root");
+      fireEvent.click(slot.getByRole("menuitem", { name: "Open subthread tree" }));
+      fireEvent.click(await slot.findByRole("menuitem", { name: /Child chat/ }));
+      await waitFor(() =>
+        expect(slot.inspection.sidebarActionCalls).toContainEqual(
+          expect.objectContaining({ method: "open", threadId: "child" }),
+        ),
+      );
+    } finally {
+      restoreMedia();
+    }
+  });
   it("renames the BB project and edits its alias and color from the tab menu", async () => {
     let appearance = defaultTabAppearance();
     const state: TabsState = {

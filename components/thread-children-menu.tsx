@@ -25,6 +25,8 @@ interface ThreadChildrenMenuProps {
   currentThreadId?: string | null;
   /** Narrow/touch layouts: show nested subthreads as an indented tree instead of flyouts. */
   inlineSubmenus?: boolean;
+  /** Compact strip: no visible button; the tab's context menu opens the tree under the tab. */
+  anchorOnly?: boolean;
   onOpen: (thread: TabCandidate) => void;
   controllerRef?: Ref<ThreadChildrenMenuHandle>;
 }
@@ -42,6 +44,7 @@ export function ThreadChildrenMenu({
   locale = "en",
   currentThreadId = null,
   inlineSubmenus = false,
+  anchorOnly = false,
   onOpen,
   controllerRef,
 }: ThreadChildrenMenuProps) {
@@ -261,6 +264,8 @@ export function ThreadChildrenMenu({
           type="button"
           draggable={false}
           className="bb-chat-tab-children"
+          data-anchor-only={anchorOnly ? "true" : undefined}
+          tabIndex={anchorOnly ? -1 : undefined}
           data-attention={workingCount > 0 ? "true" : undefined}
           onDragStart={(event) => {
             event.preventDefault();

@@ -400,6 +400,16 @@ describe("Chat Tabs CSS contracts", () => {
       compact,
     );
   });
+  it("turns the compact subthread button into an invisible anchor under the tab", () => {
+    expectStyle('.bb-chat-tab-children[data-anchor-only="true"]', {
+      position: "absolute",
+      bottom: "0px",
+      width: "100%",
+      height: "0px",
+      opacity: "0",
+      "pointer-events": "none",
+    });
+  });
   it("keeps close on the active tab and gives touch press feedback", () => {
     expect(styles).not.toContain("mask-image");
     expectStyle(

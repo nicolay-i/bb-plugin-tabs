@@ -211,6 +211,12 @@ body:is(body, #bb-chat-tabs-overlay)[data-bb-chat-tabs-layout~="no-overflow"] {
   font-weight: 500;
 }
 
+.bb-chat-tab-context-menu-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .bb-chat-tabs-workspace-menu-list {
   max-height: min(20rem, calc(var(--radix-dropdown-menu-content-available-height, 100dvh) - 6rem));
   overflow-y: auto;
@@ -2418,6 +2424,23 @@ body[data-bb-chat-tabs-layout~="split"] #bb-chat-tabs-overlay {
 .bb-chat-tab-children:focus-visible {
   outline: 2px solid var(--ring, var(--primary));
   outline-offset: 1px;
+}
+
+/* No strip button: a zero-height anchor on the tab's bottom edge places the tree under the tab. */
+.bb-chat-tab-children[data-anchor-only="true"] {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
+  width: 100%;
+  min-width: 0;
+  height: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .bb-chat-tabs-child-menu {
