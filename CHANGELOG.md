@@ -6,8 +6,8 @@ All notable changes to Chat Tabs are documented here.
 
 ### Changed
 
-- Make the mobile tab strip easier to read: tabs keep a readable width and the strip scrolls instead of squeezing them, the right edge fades when more tabs follow, a tap tints the tab instead of the browser's gray flash, and only the active tab shows the close button. Close any tab from the first item of its context menu.
-- Tell tab statuses apart by shape: a working chat shows a spinning ring (still with reduced motion, grey and still when only subthreads work), a chat waiting for input shows "?" in an amber circle, and an unread chat keeps its dot and gets a bold title. Lists and home cards use the amber dot for waiting too.
+- Make the mobile tab strip easier to read: tabs keep a readable width and the strip scrolls instead of squeezing them, a tap tints the tab instead of the browser's gray flash, and only the active tab shows the close button. Close any tab from the first item of its context menu.
+- Tell tab statuses apart by shape: a working chat shows a still ring (grey when only subthreads work) instead of a dot, and an unread chat keeps its dot and gets a bold title.
 
 ## 0.1.17
 

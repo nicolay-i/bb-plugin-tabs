@@ -11,9 +11,8 @@
   --bb-chat-tabs-status-working-dot: color-mix(in oklch, var(--primary) 45%, var(--foreground));
   --bb-chat-tabs-status-working-halo: color-mix(in oklch, var(--primary) 20%, transparent);
   --bb-chat-tabs-status-unread: var(--foreground);
-  /* Host amber pair: waiting must not read as a letter or as the grey working/unread dots. */
-  --bb-chat-tabs-status-waiting: var(--attention-foreground);
-  --bb-chat-tabs-status-waiting-bg: var(--attention);
+  --bb-chat-tabs-status-waiting: color-mix(in oklch, var(--primary) 42%, var(--foreground));
+  --bb-chat-tabs-status-waiting-bg: color-mix(in oklch, var(--primary) 20%, var(--background));
   --bb-chat-tabs-scrollbar-track: color-mix(in oklch, var(--muted) 86%, var(--background));
   --bb-chat-tabs-scrollbar-thumb: color-mix(in oklch, var(--muted-foreground) 52%, var(--muted));
   --bb-chat-tabs-scrollbar-thumb-hover: color-mix(
@@ -1100,8 +1099,12 @@ body:is(body, #bb-chat-tabs-overlay)[data-bb-chat-tabs-layout~="no-overflow"] {
   box-shadow: 0 0 0 2px var(--bb-chat-tabs-status-working-halo);
 }
 
+.bb-chat-tabs-list-menu-status[data-status="waiting"] {
+  color: var(--bb-chat-tabs-status-waiting);
+}
+
 .bb-chat-tabs-list-menu-status[data-status="waiting"] .bb-chat-tabs-list-menu-status-dot {
-  background: var(--bb-chat-tabs-status-waiting-bg);
+  background: var(--bb-chat-tabs-status-waiting);
 }
 
 .bb-chat-tabs-list-menu-status[data-status="unread"] {
@@ -1417,23 +1420,9 @@ body:is(body, #bb-chat-tabs-overlay)[data-bb-chat-tabs-layout~="no-overflow"] {
   width: 0.625rem;
   height: 0.625rem;
   flex: 0 0 auto;
+  /* A still ring, unlike the solid unread dot; no motion, so busy tabs do not distract. */
   border: 1.5px solid var(--bb-chat-tabs-status-working-dot);
-  border-top-color: transparent;
   border-radius: 999px;
-  /* A spinning ring, unlike the solid unread dot; `rotate` stays on the compositor. */
-  animation: bb-chat-tabs-spin 0.9s linear infinite;
-}
-
-@keyframes bb-chat-tabs-spin {
-  to {
-    rotate: 1turn;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bb-chat-tab-working {
-    animation: none;
-  }
 }
 
 .bb-chat-tab-waiting {
@@ -1453,13 +1442,11 @@ body:is(body, #bb-chat-tabs-overlay)[data-bb-chat-tabs-layout~="no-overflow"] {
 
 .bb-chat-tab[data-active="true"] .bb-chat-tab-working {
   border-color: var(--bb-chat-tabs-active-foreground);
-  border-top-color: transparent;
 }
 
-/* Only subthreads work: a static grey ring, so the tab itself does not look busy. */
+/* Only subthreads work: a grey ring, so the tab itself does not look busy. */
 .bb-chat-tab .bb-chat-tab-working[data-nested-only="true"] {
   border-color: color-mix(in oklch, var(--muted-foreground) 80%, var(--background));
-  animation: none;
 }
 
 .bb-chat-tab[data-unread="true"] .bb-chat-tab-title {
@@ -1719,9 +1706,13 @@ section:has(> [data-bb-plugin-root][data-bb-plugin="tabs"] > .bb-chat-tabs-homep
   box-shadow: 0 0 0 2px var(--bb-chat-tabs-status-working-halo);
 }
 
+.bb-chat-tabs-homepage-pinned-status[data-status="waiting"] {
+  color: var(--bb-chat-tabs-status-waiting);
+}
+
 .bb-chat-tabs-homepage-pinned-status[data-status="waiting"]
   .bb-chat-tabs-homepage-pinned-status-dot {
-  background: var(--bb-chat-tabs-status-waiting-bg);
+  background: var(--bb-chat-tabs-status-waiting);
 }
 
 .bb-chat-tabs-homepage-pinned-status[data-status="unread"] {
@@ -2034,16 +2025,6 @@ section:has(> [data-bb-plugin-root][data-bb-plugin="tabs"] > .bb-chat-tabs-homep
     padding: 0;
     scroll-snap-type: x proximity;
     -webkit-overflow-scrolling: touch;
-  }
-
-  /* Static mask: a hint that more tabs follow; the end padding lets the last tab scroll clear of it. */
-  #bb-chat-tabs-overlay[data-scrollable="true"] .bb-chat-tabs-strip {
-    padding-inline-end: 1.5rem;
-    mask-image: linear-gradient(to right, black calc(100% - 1.5rem), transparent);
-  }
-
-  #bb-chat-tabs-overlay[data-scrollable="true"] .bb-chat-tabs-strip:dir(rtl) {
-    mask-image: linear-gradient(to left, black calc(100% - 1.5rem), transparent);
   }
 
   .bb-chat-tab {

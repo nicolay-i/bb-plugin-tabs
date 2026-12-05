@@ -232,10 +232,6 @@ describe("Chat Tabs CSS contracts", () => {
     });
     expect(value(":root", "--bb-chat-tabs-status-working-dot")).toContain("var(--primary) 45%");
     expect(value(":root", "--bb-chat-tabs-status-working-halo")).toContain("var(--primary) 20%");
-    expectStyle(":root", {
-      "--bb-chat-tabs-status-waiting": "var(--attention-foreground)",
-      "--bb-chat-tabs-status-waiting-bg": "var(--attention)",
-    });
     for (const token of ["--bb-chat-tabs-scrollbar-track", "--bb-chat-tabs-scrollbar-thumb"])
       expect(value(":root", token)).toContain("color-mix(");
   });
@@ -346,23 +342,18 @@ describe("Chat Tabs CSS contracts", () => {
       );
   });
   it("tells working, waiting and unread apart by shape", () => {
-    expectStyle(".bb-chat-tab-working", {
-      "border-top-color": "transparent",
-      animation: "bb-chat-tabs-spin 0.9s linear infinite",
-    });
-    expect(styles).toMatch(/@keyframes bb-chat-tabs-spin\s*\{\s*to\s*\{\s*rotate: 1turn;/u);
-    expectStyle(".bb-chat-tab-working", { animation: "none" }, "(prefers-reduced-motion: reduce)");
-    expect(
-      styles.indexOf("@media (prefers-reduced-motion: reduce) {\n  .bb-chat-tab-working"),
-    ).toBeGreaterThan(styles.indexOf(".bb-chat-tab-working {"));
-    expectStyle(".bb-chat-tab-waiting", { background: "var(--bb-chat-tabs-status-waiting-bg)" });
+    // Working is a still ring (no animation by design), unread a solid dot.
+    expectStyle(".bb-chat-tab-working", { "border-radius": "999px" });
+    expect(value(".bb-chat-tab-working", "border")).toContain(
+      "var(--bb-chat-tabs-status-working-dot)",
+    );
+    expect(value(".bb-chat-tab-working", "animation")).toBe("");
     expectStyle('.bb-chat-tab[data-unread="true"] .bb-chat-tab-title', { "font-weight": "600" });
   });
-  it("keeps nested-only work grey and still even on the selected parent tab", () => {
+  it("keeps nested-only work grey even on the selected parent tab", () => {
     const selector = '.bb-chat-tab .bb-chat-tab-working[data-nested-only="true"]';
     expectStyle(selector, {
       "border-color": "color-mix(in oklch, var(--muted-foreground) 80%, var(--background))",
-      animation: "none",
     });
     expect(styles.indexOf(selector)).toBeGreaterThan(
       styles.indexOf('.bb-chat-tab[data-active="true"] .bb-chat-tab-working'),
@@ -409,14 +400,8 @@ describe("Chat Tabs CSS contracts", () => {
       compact,
     );
   });
-  it("hints at more tabs, keeps close on the active tab and gives touch press feedback", () => {
-    const scrollable = '#bb-chat-tabs-overlay[data-scrollable="true"] .bb-chat-tabs-strip';
-    expectStyle(scrollable, { "padding-inline-end": "1.5rem" }, compact);
-    // JSDOM drops mask-image, so check the source for both writing directions.
-    expect(styles).toMatch(/:dir\(rtl\)\s*\{\s*mask-image: linear-gradient\(to left, black/u);
-    expect(styles).toMatch(
-      /\{\s*padding-inline-end: 1\.5rem;\s*mask-image: linear-gradient\(to right, black/u,
-    );
+  it("keeps close on the active tab and gives touch press feedback", () => {
+    expect(styles).not.toContain("mask-image");
     expectStyle(
       '.bb-chat-tab:not([data-active="true"]) .bb-chat-tab-action',
       { display: "none" },
