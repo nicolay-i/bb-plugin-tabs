@@ -7,6 +7,7 @@ All notable changes to Chat Tabs are documented here.
 ### Changed
 
 - Make the mobile tab strip easier to read: tabs keep a readable width and the strip scrolls instead of squeezing them, a tap tints the tab instead of the browser's gray flash, and only the active tab shows the close button. Close any tab from the first item of its context menu.
+- After closing the active tab, open its right neighbour (or the left one for the last tab) instead of the first tab of the same project.
 - Tell tab statuses apart by shape: a working chat shows a still ring (grey when only subthreads work) instead of a dot, and an unread chat keeps its dot and gets a bold title.
 
 ## 0.1.17

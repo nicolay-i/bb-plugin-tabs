@@ -1044,9 +1044,15 @@ function buildPresentedHistoryTabs(
   }));
 }
 
-function fallbackTab(entries: readonly TabEntry[], closing: TabEntry): TabEntry | null {
-  const remaining = entries.filter((entry) => entry.threadId !== closing.threadId);
-  return remaining.find((entry) => entry.projectId === closing.projectId) ?? remaining[0] ?? null;
+/** The strip neighbour that takes the closed tab's place: the right one, else the left one. */
+function fallbackTab(
+  before: readonly TabEntry[],
+  after: readonly TabEntry[],
+  closing: TabEntry,
+): TabEntry | null {
+  const index = before.findIndex((entry) => entry.threadId === closing.threadId);
+  const remaining = after.filter((entry) => entry.threadId !== closing.threadId);
+  return remaining[Math.max(index, 0)] ?? remaining.at(-1) ?? null;
 }
 
 function belongsToOpenTabTree(
@@ -2185,9 +2191,10 @@ function ChatTabsOverlay() {
 
   const closeTab = useCallback(
     async (entry: TabEntry) => {
+      const before = state?.entries ?? [];
       const result = await close(entry.threadId);
       if (result === null || context.threadId !== entry.threadId) return;
-      const fallback = fallbackTab(result.state.entries, entry);
+      const fallback = fallbackTab(before, result.state.entries, entry);
       if (fallback !== null) {
         openThread({
           threadId: fallback.threadId,
@@ -2198,7 +2205,7 @@ function ChatTabsOverlay() {
         threadActions.openNewThread({ focusPrompt: true });
       }
     },
-    [close, context.threadId, openThread, threadActions],
+    [close, context.threadId, openThread, state?.entries, threadActions],
   );
 
   const cycleTabsByKeyboard = useCallback(

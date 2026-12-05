@@ -914,6 +914,55 @@ describe("Chat Tabs", () => {
     },
   );
 
+  it.each([
+    ["thr_b", "thr_c"],
+    ["thr_c", "thr_b"],
+  ])("opens the strip neighbour after closing the active tab %s", async (current, expected) => {
+    const entry = (threadId: string, projectId: string, openedAt: number) => ({
+      threadId,
+      projectId,
+      title: threadId,
+      pinned: true,
+      openedAt,
+    });
+    // thr_a shares the project, so the old "first tab of the same project" rule would pick it.
+    let state: TabsState = {
+      version: 1,
+      entries: [
+        entry("thr_a", "proj_api", 1),
+        entry("thr_b", "proj_api", 2),
+        entry("thr_c", "proj_web", 3),
+      ],
+    };
+    const overlay = app.appOverlays[0];
+    if (!overlay) throw new Error("App overlay is not registered");
+    const slot = renderSlot<{}, typeof rpcContract>(
+      overlay,
+      {},
+      {
+        context: { projectId: "proj_api", threadId: current },
+        rpc: {
+          tabs_list: () => ({ state }),
+          tabs_sync_activity: () => ({ state }),
+          tabs_close: ({ threadId }) => {
+            state = {
+              ...state,
+              entries: state.entries.filter((item) => item.threadId !== threadId),
+            };
+            return { state, removed: true };
+          },
+        },
+      },
+    );
+    await slot.findByRole("button", { name: current });
+    fireEvent.click(slot.getByRole("button", { name: `Close tab “${current}”` }));
+    await waitFor(() =>
+      expect(slot.inspection.sidebarActionCalls).toContainEqual(
+        expect.objectContaining({ method: "open", threadId: expected }),
+      ),
+    );
+  });
+
   it("keeps search score order ahead of pin order and reuses normalized metadata while typing", async () => {
     const state: TabsState = {
       version: 1,
