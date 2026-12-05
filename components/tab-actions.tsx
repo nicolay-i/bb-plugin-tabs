@@ -182,7 +182,7 @@ export function TabActionsContextMenu({
                   afterClose.current = () => project.onEditAlias(project.projectId);
                 }}
               >
-                <Icon name="Tag" aria-hidden />
+                <Icon name="FolderEdit" aria-hidden />
                 {t("Project alias")}…
               </ContextMenu.Item>
               <ContextMenu.Separator className="bb-chat-tab-context-menu-separator" />
