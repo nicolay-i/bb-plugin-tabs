@@ -224,6 +224,12 @@ describe("Chat Tabs CSS contracts", () => {
     ).toContain("var(--bb-chat-tab-color) 18%");
     expectStyle(".bb-chat-tab", { transition: "none" }, "(prefers-reduced-motion: reduce)");
   });
+  it("draws the colour stripe on the active tab only", () => {
+    expect(value('.bb-chat-tab[data-colored="true"]', "box-shadow")).toBe("");
+    expect(value('.bb-chat-tab[data-colored="true"][data-active="true"]', "box-shadow")).toBe(
+      "inset 0 2px 0 var(--bb-chat-tab-color)",
+    );
+  });
   it("shows drag feedback without allocating space for inactive drop targets", () => {
     expectStyle('.bb-chat-tab[data-dragging="true"]', { opacity: "0.52" });
     expectStyle(".bb-chat-tab-drop-slot", { width: "0px", display: "none" });
