@@ -17,6 +17,7 @@ All notable changes to Chat Tabs are documented here.
 - Switch tabs from anywhere the hover tint covers: the edges and the gaps around the tab buttons used to highlight without reacting to a click or showing the hand cursor.
 - On phones, the chat list unfolds subthreads inside the same menu instead of a flyout that ran off the right edge.
 - A long press on a tab no longer selects its title on phones.
+- On phones, keep the unread dot of a background tab off the tab edge now that it has no close button there.
 - Show a folder-with-pencil icon for Project alias in the tab menu instead of the lightning bolt BB draws for unknown icons.
 
 ## 0.1.17

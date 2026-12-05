@@ -57,6 +57,11 @@ describe("Chat Tabs CSS contracts", () => {
     expectStyle(".bb-chat-tab-select", { "align-self": "stretch" });
     expectStyle(".bb-chat-tab", { cursor: "pointer" });
   });
+  it("keeps the unread dot off the edge of compact tabs without a close button", () => {
+    expect(styles).toMatch(
+      /\.bb-chat-tab:not\(\[data-active="true"\]\) \.bb-chat-tab-select \{\s*padding-inline-end: 0\.625rem;/u,
+    );
+  });
   it("keeps a touch long press from selecting the tab title", () => {
     expect(styles).toMatch(
       /-webkit-touch-callout: none;\s*-webkit-user-select: none;\s*user-select: none;/u,

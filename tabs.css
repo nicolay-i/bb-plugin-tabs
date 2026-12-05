@@ -2075,6 +2075,11 @@ section:has(> [data-bb-plugin-root][data-bb-plugin="tabs"] > .bb-chat-tabs-homep
     display: none;
   }
 
+  /* Without the close button the unread dot would touch the edge; mirror the start padding. */
+  .bb-chat-tab:not([data-active="true"]) .bb-chat-tab-select {
+    padding-inline-end: 0.625rem;
+  }
+
   .bb-chat-tab-select {
     min-height: 2.75rem;
     padding-inline-start: 0.625rem;
