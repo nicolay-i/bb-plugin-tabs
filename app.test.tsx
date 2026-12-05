@@ -346,6 +346,9 @@ describe("Chat Tabs", () => {
       fireEvent.contextMenu(tab);
       const menu = await slot.findByRole("menu");
       expect(menu.querySelector(".bb-chat-tab-context-menu-title")?.textContent).toBe("Root");
+      const items = slot.getAllByRole("menuitem").map((item) => item.textContent);
+      expect(items.slice(0, 2)).toEqual(["Copy link", "Open subthread tree"]);
+      expect(items.at(-1)).toBe("Close tab");
       // A touch long-press clicks the tab after opening its menu; that click must not navigate.
       fireEvent.click(tab);
       expect(slot.inspection.sidebarActionCalls).not.toContainEqual(
@@ -361,6 +364,34 @@ describe("Chat Tabs", () => {
     } finally {
       restoreMedia();
     }
+  });
+  it("keeps the subthread tree out of the desktop tab menu", async () => {
+    const state: TabsState = {
+      version: 1,
+      entries: [{ threadId: "root", projectId: "p", title: "Root", pinned: true, openedAt: 1 }],
+    };
+    const slot = renderSlot<{}, typeof rpcContract>(
+      app.appOverlays[0]!,
+      {},
+      {
+        context: { projectId: "p", threadId: "root" },
+        sidebarThreads: {
+          projects: [{ id: "p", name: "Project", isPersonal: false }],
+          threads: [
+            sidebarThread("root", "p", "Root"),
+            sidebarThread("child", "p", "Child chat", { parentThreadId: "root" }),
+          ],
+        },
+        rpc: { tabs_list: () => ({ state }), tabs_sync_activity: () => ({ state }) },
+      },
+    );
+    const tab = await slot.findByRole("button", { name: "Root" });
+    await waitFor(() =>
+      expect(tab.closest(".bb-chat-tab")?.querySelector(".bb-chat-tab-children")).toBeTruthy(),
+    );
+    fireEvent.contextMenu(tab);
+    await slot.findByRole("menuitem", { name: "Copy link" });
+    expect(slot.queryByRole("menuitem", { name: "Open subthread tree" })).toBeNull();
   });
   it("renames the BB project and edits its alias and color from the tab menu", async () => {
     let appearance = defaultTabAppearance();
@@ -2891,7 +2922,6 @@ describe("Chat Tabs", () => {
     expect(slot.getByRole("menuitem", { name: "Rename" })).toBeTruthy();
     expect(slot.getByRole("menuitem", { name: "Copy link" })).toBeTruthy();
     expect(slot.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-      "Close tab",
       "Copy link",
       "Mark as unread",
       "Unpin",
@@ -2901,6 +2931,7 @@ describe("Chat Tabs", () => {
       "Show in workspaces",
       "Rename",
       "Archive",
+      "Close tab",
     ]);
     expect(slot.getByRole("menuitem", { name: "Mark as unread" })).toBeTruthy();
     expect(slot.getByRole("menuitem", { name: "Archive" })).toBeTruthy();

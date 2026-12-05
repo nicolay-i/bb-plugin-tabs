@@ -3109,7 +3109,7 @@ function ChatTabsOverlay() {
                       onArchive={archiveTab}
                       onClose={(target) => void closeTab(target)}
                       onOpenSubthreads={
-                        childTree.children.length === 0
+                        !isCompactTabLayout || childTree.children.length === 0
                           ? undefined
                           : () => childMenusRef.current.get(entry.threadId)?.open()
                       }

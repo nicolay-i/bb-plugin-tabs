@@ -56,7 +56,7 @@ interface TabActionsContextMenuProps {
   onSetFavorite: (entry: TabEntry, favorite: boolean) => void;
   onArchive: (entry: TabEntry) => void;
   onClose: (entry: TabEntry) => void;
-  /** Present when the chat has subthreads; opens their tree once this menu has closed. */
+  /** Compact layouts with subthreads only: the strip has no subthread button there. */
   onOpenSubthreads?: () => void;
   onCopyLink: (entry: TabEntry) => void;
   onMarkUnread: (entry: TabEntry) => void;
@@ -116,12 +116,11 @@ export function TabActionsContextMenu({
           ) : null}
           <ContextMenu.Item
             className="bb-chat-tab-context-menu-item"
-            onSelect={() => onClose(entry)}
+            onSelect={() => onCopyLink(entry)}
           >
-            <Icon name="X" aria-hidden />
-            {t("Close tab")}
+            <Icon name="Copy" aria-hidden />
+            {t("Copy link")}
           </ContextMenu.Item>
-          <ContextMenu.Separator className="bb-chat-tab-context-menu-separator" />
           {onOpenSubthreads === undefined ? null : (
             <ContextMenu.Item
               className="bb-chat-tab-context-menu-item"
@@ -133,13 +132,6 @@ export function TabActionsContextMenu({
               {t("Open subthread tree")}
             </ContextMenu.Item>
           )}
-          <ContextMenu.Item
-            className="bb-chat-tab-context-menu-item"
-            onSelect={() => onCopyLink(entry)}
-          >
-            <Icon name="Copy" aria-hidden />
-            {t("Copy link")}
-          </ContextMenu.Item>
           <ContextMenu.Item
             className="bb-chat-tab-context-menu-item"
             onSelect={() => onMarkUnread(entry)}
@@ -233,6 +225,13 @@ export function TabActionsContextMenu({
           >
             <Icon name="Archive" aria-hidden />
             {t("Archive")}
+          </ContextMenu.Item>
+          <ContextMenu.Item
+            className="bb-chat-tab-context-menu-item"
+            onSelect={() => onClose(entry)}
+          >
+            <Icon name="X" aria-hidden />
+            {t("Close tab")}
           </ContextMenu.Item>
         </ContextMenu.Content>
       </ContextMenu.Portal>
