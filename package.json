@@ -1,7 +1,7 @@
 {
   "name": "bb-plugin-tabs",
   "version": "0.1.18",
-  "description": "Keep BB chats within reach with workspaces, pinned tabs, favorites, search, project aliases and colors, and 15 interface languages.",
+  "description": "Keep your agent chats in tabs and see at a glance which one is waiting for you.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -35,7 +35,7 @@
   },
   "bb": {
     "name": "Chat Tabs",
-    "description": "Keep BB chats within reach with workspaces, pinned tabs, favorites, search, project aliases and colors, and 15 interface languages.",
+    "description": "Keep your agent chats in tabs and see at a glance which one is waiting for you.",
     "branding": {
       "icon": "./assets/icon.svg"
     },

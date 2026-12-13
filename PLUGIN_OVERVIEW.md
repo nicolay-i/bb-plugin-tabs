@@ -1,25 +1,25 @@
-Return to important conversations without digging through the sidebar. See the [setup guide](https://github.com/nicolay-i/bb-plugin-tabs#readme).
+The sidebar holds every chat you ever started, and the few you need right now get lost in it. Chat Tabs keeps those few in tabs above the conversation, with a separate set for each task. Details are in the [setup guide](https://github.com/nicolay-i/bb-plugin-tabs#readme).
 
-## Tabs and workspaces
+## See which agent needs you
 
-Keep manually ordered pins, one italic preview, and independent favorites. Optional Tabs and Favorites cards appear on New chat. Favorite chats survive closing their tabs; removed cards support undo during that visit.
+Each tab shows its chat's state by icon shape: working, unread, or waiting for your answer. You can tell them apart at a glance. Branch markers lead you into an agent's subthreads.
 
-Work, Home, Other, and custom workspaces have separate tabs and favorites. The native thread-header selector remains available with the strip hidden. Switching restores this window's last active tab, or opens New chat for an empty set. Create, rename, or remove sets without deleting chats. Disabling workspaces preserves them.
+## Your chats, one click away
 
-Restore explicit closes with `Ctrl+Shift+T` / `⌘⇧T` when BB receives the shortcut. Up to 100 window-local undo records survive reload; unavailable chats are skipped and failures remain retryable.
+Pin the chats you keep coming back to and drag them into order. A chat you only peek at opens as an italic preview tab, and the next one you open takes its place, so the strip stays tidy. Search finds chats by title or project, including ones far back in your history.
 
-## Navigation and activity
+## A set of tabs for each task
 
-Search chat titles and project names, including conversations beyond the last 100 visits. Pins from the current workspace appear first; other-workspace pins remain accessible below without duplicates. A fixed plus opens BB's native composer and prioritizes this workspace's projects in its menu.
+Keep separate tabs and favorites for Work, Home, or a workspace of your own for each task. Switch, and you land on the chat you left in that set. Removing a workspace leaves its chats untouched.
 
-Working, unread, and waiting-for-input signals remain distinct. A grey dot shows sidechat-only work. Branch markers and nested menus help explore subthreads. Desktop supports manual drag ordering and keyboard navigation. Palette commands (`⌘⇧P`) select tabs by number, pin, favorite, switch workspaces, and rename; defaults such as `Ctrl+Alt+1…9` / `⌘⌥1…9` are rebindable in Settings → Keyboard and work in any keyboard layout.
+## Undo and shortcuts
 
-## Appearance preview
+Closed a tab by mistake? `⌘⇧T` / `Ctrl+Shift+T` brings it back, even after a reload. `⌘⌥1…9` jumps to a tab, and you can rebind every command in Settings → Keyboard.
 
-Settings have General and Appearance tabs. Try a six-color palette, project aliases and inherited colors, or override an individual tab's color. A searchable project manager supports autocomplete, editing, and confirmed removal from the appearance list only. Native projects, chat titles, and memberships stay unchanged. Appearance is shared across workspaces.
+## Make it yours
 
-## Language and requirements
+Color tabs by project, give long project names short aliases, and keep favorite chats as cards on the New chat screen. The interface comes in 15 languages.
 
-English is the source language. Choose among 15 languages inside Chat Tabs settings, with all language names in one alphabetical list. Auto follows BB's page language, then the browser, then English. It does not change BB's own language or translate user-authored names. Additional translations are machine-assisted drafts.
+## Requirements
 
-Follows BB themes and reduced-motion preferences. Workspace data uses plugin-owned SQLite; history stays separate. Requires BB 0.43 or later, with no external service or account.
+BB 0.43 or later, on desktop and phone, in light and dark themes. Nothing to sign up for: the plugin keeps its data inside BB.
