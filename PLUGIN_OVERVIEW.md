@@ -22,4 +22,4 @@ Color tabs by project, give long project names short aliases, and keep favorite 
 
 ## Requirements
 
-BB 0.43 or later, on desktop and phone, in light and dark themes. Nothing to sign up for: the plugin keeps its data inside BB.
+BB 0.43 or later, on desktop and phone, in light and dark themes.
