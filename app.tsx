@@ -18,6 +18,7 @@ import {
   experimental_useSidebarThreadActions,
   experimental_useSidebarThreads,
   useBbContext,
+  useBbNavigate,
   useRealtime,
   useRealtimeConnectionState,
   useSettings,
@@ -1130,6 +1131,7 @@ function ChatTabsOverlay() {
   );
   const sidebar = experimental_useSidebarThreads();
   const threadActions = experimental_useSidebarThreadActions();
+  const navigate = useBbNavigate();
   const showTabsOnCurrentLayout = isCompactTabLayout
     ? settings.values?.showTabsOnMobile !== false
     : settings.values?.showTabsOnDesktop !== false;
@@ -2197,9 +2199,10 @@ function ChatTabsOverlay() {
       if (candidate.threadId === context.threadId && !stateContainsCandidate(state, candidate)) {
         void syncActivity([candidate], true);
       }
-      threadActions.open(candidate.threadId);
+      // toThread, not threadActions.open: hidden threads (side-chat forks) are absent from the sidebar store.
+      navigate.toThread(candidate.threadId);
     },
-    [context.threadId, recordHistory, state, syncActivity, threadActions, sidebar.threads],
+    [context.threadId, recordHistory, state, syncActivity, navigate, sidebar.threads],
   );
 
   const closeTab = useCallback(
@@ -2323,7 +2326,7 @@ function ChatTabsOverlay() {
           if (result.state.entries.some((entry) => entry.threadId === threadId)) {
             store.rememberActive(visit.workspaceId, threadId);
             store.unparkRoute(threadId);
-            threadActions.open(threadId);
+            navigate.toThread(threadId);
           }
           return;
         }
@@ -2335,7 +2338,7 @@ function ChatTabsOverlay() {
     } finally {
       reopeningTab.current = false;
     }
-  }, [isCurrentVisit, locale, restoreTab, t, threadActions]);
+  }, [isCurrentVisit, locale, restoreTab, t, navigate]);
 
   useLayoutEffect(() => {
     const resetShiftGesture = () => {
@@ -2550,6 +2553,7 @@ function ChatTabsOverlay() {
               currentThreadId: context.threadId,
               rpc: resolveRpcRef.current,
               threadActions,
+              navigate,
               locale,
             });
           return;
@@ -2564,7 +2568,7 @@ function ChatTabsOverlay() {
           searchInputRef.current?.focus();
           return;
         case "parent":
-          if (commandParentId !== null) threadActions.open(commandParentId);
+          if (commandParentId !== null) navigate.toThread(commandParentId);
           return;
         case "children":
           if (context.threadId !== null) childMenusRef.current.get(context.threadId)?.open();
@@ -3434,7 +3438,7 @@ function WorkspaceHomepageVisit({
   const settings = useSettings();
   const locale = usePluginLocale(settings.values?.language as LanguageSetting);
   const sidebar = experimental_useSidebarThreads();
-  const threadActions = experimental_useSidebarThreadActions();
+  const navigate = useBbNavigate();
   const showPinnedTabsList = favorites || settings.values?.showPinnedTabsList !== false;
   const {
     activeWorkflowThreadIds,
@@ -3614,10 +3618,10 @@ function WorkspaceHomepageVisit({
               ],
               true,
             ).then(() => {
-              if (isCurrentVisit()) threadActions.open(threadId);
+              if (isCurrentVisit()) navigate.toThread(threadId);
             });
           } else {
-            threadActions.open(threadId);
+            navigate.toThread(threadId);
           }
         }}
       />

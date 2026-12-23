@@ -186,8 +186,8 @@ describe("SDK tab commands", () => {
       ["parent", "parent"],
     ]) {
       await run(id!);
-      expect(slot.inspection.sidebarActionCalls.at(-1)).toMatchObject({
-        method: "open",
+      expect(slot.inspection.navigateCalls.at(-1)).toMatchObject({
+        method: "toThread",
         threadId: target,
       });
     }
@@ -292,8 +292,8 @@ describe("SDK tab commands", () => {
     expect(available("restore")).toBe(true);
     await run("restore");
     expect(f.state().entries.map((entry) => entry.threadId)).toEqual(["current", "last"]);
-    expect(f.slot.inspection.sidebarActionCalls).toContainEqual({
-      method: "open",
+    expect(f.slot.inspection.navigateCalls).toContainEqual({
+      method: "toThread",
       threadId: "last",
       options: undefined,
     });
@@ -303,8 +303,8 @@ describe("SDK tab commands", () => {
     const { slot } = await renderCommands();
     await run("next-workspace");
     expect(store.getSnapshot().workspaceId).toBe("home");
-    expect(slot.inspection.sidebarActionCalls).toContainEqual({
-      method: "open",
+    expect(slot.inspection.navigateCalls).toContainEqual({
+      method: "toThread",
       threadId: "home-chat",
       options: undefined,
     });

@@ -348,7 +348,7 @@ it("deduplicates foreign pins against history, excludes previews and favorite-on
   expect(within(document.body).queryByText("Foreign favorite")).toBeNull();
   fireEvent.click(within(document.body).getByText("Home chat"));
   expect(store.getSnapshot().workspaceId).toBe("work");
-  expect(slot.inspection.sidebarActionCalls).toEqual([{ method: "open", threadId: home.threadId }]);
+  expect(slot.inspection.navigateCalls).toEqual([{ method: "toThread", threadId: home.threadId }]);
   expect(
     f.list("home").state.entries.find((entry) => entry.threadId === home.threadId)?.pinned,
   ).toBe(true);
@@ -424,6 +424,7 @@ describe("workspace surfaces and visit races", () => {
         0,
       );
       expect(slot.inspection.sidebarActionCalls).toEqual([]);
+      expect(slot.inspection.navigateCalls).toEqual([]);
     } finally {
       cleanup();
       vi.unstubAllGlobals();
@@ -455,6 +456,7 @@ describe("workspace surfaces and visit races", () => {
     expect(store.getSnapshot().generation).toBe(visit.generation);
     expect(store.getSnapshot().workspaces.some((item) => item.id === "qa")).toBe(true);
     expect(overlay.inspection.sidebarActionCalls).toEqual([]);
+    expect(overlay.inspection.navigateCalls).toEqual([]);
   });
 
   it.each(["route", "workspace", "A → B → A", "settings", "own realtime"] as const)(
@@ -489,8 +491,8 @@ describe("workspace surfaces and visit races", () => {
       await act(async () => gate.resolve(result));
       expect(store.getSnapshot().workspaceId).toBe("home");
       expect(store.getSnapshot().workspaces.some((item) => item.id === "work")).toBe(false);
-      expect(overlay.inspection.sidebarActionCalls).toEqual(
-        kind === "own realtime" ? [{ method: "open", threadId: home.threadId }] : [],
+      expect(overlay.inspection.navigateCalls).toEqual(
+        kind === "own realtime" ? [{ method: "toThread", threadId: home.threadId }] : [],
       );
     },
   );
@@ -517,6 +519,7 @@ describe("workspace surfaces and visit races", () => {
     fireEvent.keyUp(input, { key: "Shift" });
     await act(async () => Promise.resolve());
     expect(overlay.inspection.sidebarActionCalls).toEqual([]);
+    expect(overlay.inspection.navigateCalls).toEqual([]);
     expect(
       overlay.inspection.rpcCalls.filter(
         (call) => call.method === "tabs_close" || call.method === "tabs_restore",
@@ -589,9 +592,9 @@ describe("workspace surfaces and visit races", () => {
         second.threadId,
         third.threadId,
       ]);
-      expect(overlay.inspection.sidebarActionCalls).toEqual([
-        { method: "open", threadId: third.threadId },
-        { method: "open", threadId: second.threadId },
+      expect(overlay.inspection.navigateCalls).toEqual([
+        { method: "toThread", threadId: third.threadId },
+        { method: "toThread", threadId: second.threadId },
       ]);
       expect(store.lastClosed("work")).toBeNull();
       expect(press()).toBe(true);
@@ -638,11 +641,12 @@ describe("workspace surfaces and visit races", () => {
     });
     expect(store.lastClosed("work")?.entry).toEqual(entry);
     expect(slot.inspection.sidebarActionCalls).toEqual([]);
+    expect(slot.inspection.navigateCalls).toEqual([]);
     fail = false;
     fireEvent.keyDown(window, { key: "T", ctrlKey: true, shiftKey: true });
     await waitFor(() =>
-      expect(slot.inspection.sidebarActionCalls).toEqual([
-        { method: "open", threadId: entry.threadId },
+      expect(slot.inspection.navigateCalls).toEqual([
+        { method: "toThread", threadId: entry.threadId },
       ]),
     );
     expect(store.lastClosed("work")).toBeNull();
@@ -691,8 +695,8 @@ describe("workspace surfaces and visit races", () => {
     await act(async () =>
       late.resolve({ state: next, stateRevision: fx.revision(), status: "restored" }),
     );
-    expect(overlay.inspection.sidebarActionCalls).toEqual([
-      { method: "open", threadId: home.threadId },
+    expect(overlay.inspection.navigateCalls).toEqual([
+      { method: "toThread", threadId: home.threadId },
     ]);
     expect(store.lastClosed("work")).toBeNull();
   });
@@ -717,8 +721,8 @@ describe("workspace surfaces and visit races", () => {
     await within(homepage.container).findByRole("button", { name: "Work chat. Project: Project." });
     choose(homepage.container, "home");
     await waitFor(() =>
-      expect(homepage.inspection.sidebarActionCalls).toEqual([
-        { method: "open", threadId: current.threadId },
+      expect(homepage.inspection.navigateCalls).toEqual([
+        { method: "toThread", threadId: current.threadId },
       ]),
     );
   });
@@ -859,17 +863,24 @@ describe("workspace surfaces and visit races", () => {
       await within(overlay.container).findByRole("button", { name: "Work chat" });
       choose(overlay.container, "home");
       await waitFor(() =>
-        expect(overlay.inspection.sidebarActionCalls).toEqual(
+        expect(
+          kind === "empty"
+            ? overlay.inspection.sidebarActionCalls
+            : overlay.inspection.navigateCalls,
+        ).toEqual(
           kind === "empty"
             ? [{ method: "openNewThread", options: { focusPrompt: true } }]
             : [
                 {
-                  method: "open",
+                  method: "toThread",
                   threadId: kind === "remembered" ? second.threadId : home.threadId,
                 },
               ],
         ),
       );
+      expect(
+        kind === "empty" ? overlay.inspection.navigateCalls : overlay.inspection.sidebarActionCalls,
+      ).toEqual([]);
       expect(
         fx.list("home").state.entries.some((entry) => entry.threadId === current.threadId),
       ).toBe(false);
@@ -891,8 +902,8 @@ describe("workspace surfaces and visit races", () => {
     choose(homepage.container, "home");
     store.observeRoute(null);
     await act(async () => late.resolve(fx.list("home")));
-    expect(homepage.inspection.sidebarActionCalls).toEqual([
-      { method: "open", threadId: home.threadId },
+    expect(homepage.inspection.navigateCalls).toEqual([
+      { method: "toThread", threadId: home.threadId },
     ]);
   });
 
@@ -913,14 +924,14 @@ describe("workspace surfaces and visit races", () => {
       if (kind === "switch") {
         choose(overlay.container, "work");
         await waitFor(() =>
-          expect(overlay.inspection.sidebarActionCalls).toEqual([
-            { method: "open", threadId: restored.threadId },
+          expect(overlay.inspection.navigateCalls).toEqual([
+            { method: "toThread", threadId: restored.threadId },
           ]),
         );
       } else store.observeRoute("explicitly-opened-chat");
       await act(async () => late.resolve(fx.list("home")));
-      expect(overlay.inspection.sidebarActionCalls).toEqual(
-        kind === "switch" ? [{ method: "open", threadId: restored.threadId }] : [],
+      expect(overlay.inspection.navigateCalls).toEqual(
+        kind === "switch" ? [{ method: "toThread", threadId: restored.threadId }] : [],
       );
     },
   );
@@ -938,19 +949,19 @@ describe("workspace surfaces and visit races", () => {
       "Home",
     );
     expect(within(overlay.container).queryByRole("button", { name: "Work chat" })).toBeNull();
-    expect(overlay.inspection.sidebarActionCalls).toEqual([
-      { method: "open", threadId: home.threadId },
+    expect(overlay.inspection.navigateCalls).toEqual([
+      { method: "toThread", threadId: home.threadId },
     ]);
     expect(
       overlay.inspection.rpcCalls.filter((call) => call.method === "tabs_sync_activity"),
     ).toEqual([]);
     choose(homepage.container, "work");
     await within(overlay.container).findByRole("button", { name: "Work chat" });
-    expect(overlay.inspection.sidebarActionCalls).toEqual([
-      { method: "open", threadId: home.threadId },
+    expect(overlay.inspection.navigateCalls).toEqual([
+      { method: "toThread", threadId: home.threadId },
     ]);
-    expect(homepage.inspection.sidebarActionCalls).toEqual([
-      { method: "open", threadId: current.threadId },
+    expect(homepage.inspection.navigateCalls).toEqual([
+      { method: "toThread", threadId: current.threadId },
     ]);
   });
 
@@ -1051,9 +1062,9 @@ describe("workspace surfaces and visit races", () => {
       ).toBeNull();
       expect(within(overlay.container).getByRole("button", { name: "Latest Work" })).toBeTruthy();
       expect(overlay.container.textContent).not.toContain("Tabs unavailable");
-      expect(overlay.inspection.sidebarActionCalls).toEqual([
-        { method: "open", threadId: home.threadId },
-        { method: "open", threadId: "latest-work" },
+      expect(overlay.inspection.navigateCalls).toEqual([
+        { method: "toThread", threadId: home.threadId },
+        { method: "toThread", threadId: "latest-work" },
       ]);
     },
   );
@@ -1141,9 +1152,9 @@ describe("workspace surfaces and visit races", () => {
         name: "Home chat. Project: Project.",
       }),
     );
-    await waitFor(() => expect(favorites.inspection.sidebarActionCalls).toHaveLength(1));
-    expect(favorites.inspection.sidebarActionCalls[0]).toMatchObject({
-      method: "open",
+    await waitFor(() => expect(favorites.inspection.navigateCalls).toHaveLength(1));
+    expect(favorites.inspection.navigateCalls[0]).toMatchObject({
+      method: "toThread",
       threadId: home.threadId,
     });
     expect(fx.list("home").state.entries[0]?.pinned).toBe(false);
@@ -1153,7 +1164,7 @@ describe("workspace surfaces and visit races", () => {
       });
       await Promise.resolve();
     });
-    expect(favorites.inspection.sidebarActionCalls).toHaveLength(1);
+    expect(favorites.inspection.navigateCalls).toHaveLength(1);
     expect(store.getSnapshot().workspaceId).toBe("home");
     expect(favorites.inspection.rpcCalls).toContainEqual({
       method: "tabs_sync_activity",
@@ -1258,6 +1269,7 @@ describe("workspace surfaces and visit races", () => {
       );
       expect(section.container.querySelector(".bb-chat-tabs-workspace-switcher")).toBeNull();
       expect(section.inspection.sidebarActionCalls).toEqual([]);
+      expect(section.inspection.navigateCalls).toEqual([]);
     },
   );
 
@@ -1282,8 +1294,8 @@ describe("workspace surfaces and visit races", () => {
       key: "Escape",
     });
     await waitFor(() => expect(document.activeElement).toBe(currentTrigger));
-    expect(overlay.inspection.sidebarActionCalls).toEqual([
-      { method: "open", threadId: home.threadId },
+    expect(overlay.inspection.navigateCalls).toEqual([
+      { method: "toThread", threadId: home.threadId },
     ]);
   });
 
@@ -1330,6 +1342,7 @@ describe("workspace surfaces and visit races", () => {
     fireEvent.pointerDown(trigger, { pointerType: "mouse", button: 0 });
     await waitFor(() => expect(menu()).toBeNull());
     expect(overlay.inspection.sidebarActionCalls).toEqual([]);
+    expect(overlay.inspection.navigateCalls).toEqual([]);
   });
 
   it("cancels short hover and ignores touch/pen hover while retaining tap opening", async () => {
@@ -1347,6 +1360,7 @@ describe("workspace surfaces and visit races", () => {
     fireEvent.pointerDown(trigger, { pointerType: "touch", button: 0 });
     expect(within(document.body).getByRole("menu", { name: "Workspace" })).toBeTruthy();
     expect(overlay.inspection.sidebarActionCalls).toEqual([]);
+    expect(overlay.inspection.navigateCalls).toEqual([]);
   });
 
   it("opens management from the separated last menu item without changing workspace and restores trigger focus", async () => {
@@ -1370,6 +1384,7 @@ describe("workspace surfaces and visit races", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
     await waitFor(() => expect(document.activeElement).toBe(trigger));
     expect(overlay.inspection.sidebarActionCalls).toEqual([]);
+    expect(overlay.inspection.navigateCalls).toEqual([]);
   });
 
   it("keeps the new-workspace draft while inline rename and deletion are cancelled", async () => {
@@ -1437,6 +1452,7 @@ describe("workspace surfaces and visit races", () => {
       (within(dialog).getByRole("textbox", { name: "Workspace name" }) as HTMLInputElement).value,
     ).toBe("");
     expect(overlay.inspection.sidebarActionCalls).toEqual([]);
+    expect(overlay.inspection.navigateCalls).toEqual([]);
     fireEvent.click(within(dialog).getByRole("button", { name: "Rename workspace: QA" }));
     const renameInput = within(dialog).getByRole("textbox", { name: "Rename workspace: QA" });
     expect(renameInput.closest("li")?.getAttribute("data-editing")).toBe("true");
@@ -1467,6 +1483,7 @@ describe("workspace surfaces and visit races", () => {
       input: { workspaceId: "qa" },
     });
     expect(overlay.inspection.sidebarActionCalls).toEqual([]);
+    expect(overlay.inspection.navigateCalls).toEqual([]);
   });
 
   it("scopes realtime content, shares metadata without selection changes, and falls back only if the selected mode is deleted", async () => {
@@ -1509,8 +1526,8 @@ describe("workspace surfaces and visit races", () => {
     await overlay.emitRealtime("tabs-workspaces-changed", firstCatalog);
     expect(store.getSnapshot().workspaces.map((item) => item.id)).toEqual(["work"]);
     expect(store.getSnapshot().workspaceId).toBe("work");
-    expect(overlay.inspection.sidebarActionCalls).toEqual([
-      { method: "open", threadId: home.threadId },
+    expect(overlay.inspection.navigateCalls).toEqual([
+      { method: "toThread", threadId: home.threadId },
     ]);
   });
 });

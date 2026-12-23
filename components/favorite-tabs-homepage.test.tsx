@@ -130,8 +130,8 @@ describe("Favorite chats homepage", () => {
       );
       fireEvent.click(slot.getByRole("button", { name: "C. Project: Project." }));
       await waitFor(() =>
-        expect(slot.inspection.sidebarActionCalls).toContainEqual({
-          method: "open",
+        expect(slot.inspection.navigateCalls).toContainEqual({
+          method: "toThread",
           threadId: "thr_C",
           options: undefined,
         }),
@@ -228,8 +228,8 @@ describe("Favorite chats homepage", () => {
     expect(state.entries).toEqual([]);
     fireEvent.click(button);
     await waitFor(() =>
-      expect(slot.inspection.sidebarActionCalls).toContainEqual({
-        method: "open",
+      expect(slot.inspection.navigateCalls).toContainEqual({
+        method: "toThread",
         threadId: "thr_saved",
         options: undefined,
       }),

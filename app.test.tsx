@@ -351,14 +351,14 @@ describe("Chat Tabs", () => {
       expect(items.at(-1)).toBe("Close tab");
       // A touch long-press clicks the tab after opening its menu; that click must not navigate.
       fireEvent.click(tab);
-      expect(slot.inspection.sidebarActionCalls).not.toContainEqual(
-        expect.objectContaining({ method: "open", threadId: "root" }),
+      expect(slot.inspection.navigateCalls).not.toContainEqual(
+        expect.objectContaining({ method: "toThread", threadId: "root" }),
       );
       fireEvent.click(slot.getByRole("menuitem", { name: "Open subthread tree" }));
       fireEvent.click(await slot.findByRole("menuitem", { name: /Child chat/ }));
       await waitFor(() =>
-        expect(slot.inspection.sidebarActionCalls).toContainEqual(
-          expect.objectContaining({ method: "open", threadId: "child" }),
+        expect(slot.inspection.navigateCalls).toContainEqual(
+          expect.objectContaining({ method: "toThread", threadId: "child" }),
         ),
       );
     } finally {
@@ -389,10 +389,38 @@ describe("Chat Tabs", () => {
     if (!(tab instanceof HTMLElement)) throw new Error("Tab was not found");
     fireEvent.click(tab);
     await waitFor(() =>
-      expect(slot.inspection.sidebarActionCalls).toContainEqual(
-        expect.objectContaining({ method: "open", threadId: "other" }),
+      expect(slot.inspection.navigateCalls).toContainEqual(
+        expect.objectContaining({ method: "toThread", threadId: "other" }),
       ),
     );
+  });
+  it("opens a tab whose hidden chat is missing from the sidebar", async () => {
+    const state: TabsState = {
+      version: 1,
+      entries: [
+        { threadId: "root", projectId: "p", title: "Root", pinned: true, openedAt: 1 },
+        { threadId: "side_chat", projectId: "p", title: "Side chat", pinned: true, openedAt: 2 },
+      ],
+    };
+    const slot = renderSlot<{}, typeof rpcContract>(
+      app.appOverlays[0]!,
+      {},
+      {
+        context: { projectId: "p", threadId: "root" },
+        sidebarThreads: {
+          projects: [{ id: "p", name: "Project", isPersonal: false }],
+          threads: [sidebarThread("root", "p", "Root")],
+        },
+        rpc: { tabs_list: () => ({ state }), tabs_sync_activity: () => ({ state }) },
+      },
+    );
+    fireEvent.click(await slot.findByRole("button", { name: "Side chat" }));
+    await waitFor(() =>
+      expect(slot.inspection.navigateCalls).toEqual([
+        { method: "toThread", threadId: "side_chat" },
+      ]),
+    );
+    expect(slot.inspection.sidebarActionCalls).toEqual([]);
   });
   it("keeps the subthread tree out of the desktop tab menu", async () => {
     const state: TabsState = {
@@ -681,8 +709,8 @@ describe("Chat Tabs", () => {
       fireEvent.keyDown(child, { key: "ArrowRight" });
       const grandchild = await slot.findByRole("menuitem", { name: /Grandchild chat/ });
       fireEvent.click(grandchild);
-      expect(slot.inspection.sidebarActionCalls).toContainEqual({
-        method: "open",
+      expect(slot.inspection.navigateCalls).toContainEqual({
+        method: "toThread",
         threadId: "grandchild",
         options: undefined,
       });
@@ -748,8 +776,8 @@ describe("Chat Tabs", () => {
       await slot.findByRole("menuitem", { name: /Grandchild chat/ });
       expect(slot.getAllByRole("menu")).toHaveLength(1);
       fireEvent.click(child);
-      expect(slot.inspection.sidebarActionCalls).toContainEqual({
-        method: "open",
+      expect(slot.inspection.navigateCalls).toContainEqual({
+        method: "toThread",
         threadId: "child",
         options: undefined,
       });
@@ -1027,8 +1055,8 @@ describe("Chat Tabs", () => {
       }),
     );
     await waitFor(() =>
-      expect(slot.inspection.sidebarActionCalls).toContainEqual({
-        method: "open",
+      expect(slot.inspection.navigateCalls).toContainEqual({
+        method: "toThread",
         threadId: "thr_grandchild",
         options: undefined,
       }),
@@ -1139,8 +1167,8 @@ describe("Chat Tabs", () => {
     await slot.findByRole("button", { name: current });
     fireEvent.click(slot.getByRole("button", { name: `Close tab “${current}”` }));
     await waitFor(() =>
-      expect(slot.inspection.sidebarActionCalls).toContainEqual(
-        expect.objectContaining({ method: "open", threadId: expected }),
+      expect(slot.inspection.navigateCalls).toContainEqual(
+        expect.objectContaining({ method: "toThread", threadId: expected }),
       ),
     );
   });
@@ -1193,7 +1221,7 @@ describe("Chat Tabs", () => {
       expect(normalize.mock.contexts.map(String)).not.toContain("Release notes");
       fireEvent.keyDown(search, { key: "ArrowDown" });
       fireEvent.keyDown(search, { key: "Enter" });
-      expect(slot.sidebarActionCalls).toContainEqual({ method: "open", threadId: "release_notes" });
+      expect(slot.navigateCalls).toContainEqual({ method: "toThread", threadId: "release_notes" });
     } finally {
       normalize.mockRestore();
     }
@@ -1389,8 +1417,8 @@ describe("Chat Tabs", () => {
       expect(query).toHaveBeenCalledWith({ query: title, includeArchived: false }),
     );
     fireEvent.keyDown(search, { key: "Enter" });
-    expect(slot.inspection.sidebarActionCalls).toContainEqual({
-      method: "open",
+    expect(slot.inspection.navigateCalls).toContainEqual({
+      method: "toThread",
       threadId: "thr_office",
     });
   });
@@ -1978,9 +2006,7 @@ describe("Chat Tabs", () => {
     expect(strip.scrollLeft).toBe(150);
 
     fireEvent.click(slot.getByRole("button", { name: "Review" }));
-    expect(slot.inspection.sidebarActionCalls).toEqual([
-      { method: "open", threadId: "thr_review", options: undefined },
-    ]);
+    expect(slot.inspection.navigateCalls).toEqual([{ method: "toThread", threadId: "thr_review" }]);
 
     fireEvent.doubleClick(buildTab);
     await waitFor(() => {
@@ -2199,8 +2225,8 @@ describe("Chat Tabs", () => {
     const historicalItem = menu.querySelector<HTMLElement>('[data-thread-id="thr_history_25"]');
     if (historicalItem === null) throw new Error("Historical item was not found");
     fireEvent.click(historicalItem);
-    expect(slot.inspection.sidebarActionCalls).toEqual([
-      { method: "open", threadId: "thr_history_25", options: undefined },
+    expect(slot.inspection.navigateCalls).toEqual([
+      { method: "toThread", threadId: "thr_history_25" },
     ]);
   });
 
@@ -2303,6 +2329,7 @@ describe("Chat Tabs", () => {
     fireEvent.click(archivedItem);
     fireEvent.click(deletedItem);
     expect(slot.inspection.sidebarActionCalls).toEqual([]);
+    expect(slot.inspection.navigateCalls).toEqual([]);
   });
 
   it("handles behavior 7", async () => {
@@ -2586,7 +2613,7 @@ describe("Chat Tabs", () => {
     fireEvent.keyDown(search, { key: "ArrowDown" });
     expect(menu.querySelector('[data-selected="true"]')).not.toBeNull();
     fireEvent.keyDown(search, { key: "Enter" });
-    expect(slot.sidebarActionCalls).toContainEqual({ method: "open", threadId: "thr_history_two" });
+    expect(slot.navigateCalls).toContainEqual({ method: "toThread", threadId: "thr_history_two" });
     tapShift();
     tapShift();
     await waitFor(() => {
@@ -2902,9 +2929,7 @@ describe("Chat Tabs", () => {
       expect(state.entries.map((entry) => entry.threadId)).toEqual(["thr_next"]);
     });
     expect(closeCalls).toBe(1);
-    expect(slot.inspection.sidebarActionCalls).toEqual([
-      { method: "open", threadId: "thr_next", options: undefined },
-    ]);
+    expect(slot.inspection.navigateCalls).toEqual([{ method: "toThread", threadId: "thr_next" }]);
   });
 
   it("handles behavior 12", async () => {
@@ -3351,8 +3376,8 @@ describe("Chat Tabs", () => {
     await slot.findByRole("button", { name: "Current chat" });
     fireEvent.click(slot.getByRole("button", { name: "Close tab “Current chat”" }));
     await waitFor(() =>
-      expect(slot.inspection.sidebarActionCalls).toContainEqual({
-        method: "open",
+      expect(slot.inspection.navigateCalls).toContainEqual({
+        method: "toThread",
         threadId: "thr_other",
         options: undefined,
       }),
@@ -3808,8 +3833,8 @@ describe("Chat Tabs", () => {
       name: "Active chat. Project: Web. Working.",
     });
     fireEvent.click(activeChatButton);
-    expect(slot.inspection.sidebarActionCalls).toContainEqual({
-      method: "open",
+    expect(slot.inspection.navigateCalls).toContainEqual({
+      method: "toThread",
       threadId: "thr_running",
       options: undefined,
     });
@@ -4321,9 +4346,9 @@ describe("Chat Tabs", () => {
     window.dispatchEvent(previous);
     expect(previous.defaultPrevented).toBe(true);
 
-    expect(slot.inspection.sidebarActionCalls).toEqual([
-      { method: "open", threadId: "thr_next", options: undefined },
-      { method: "open", threadId: "thr_last", options: undefined },
+    expect(slot.inspection.navigateCalls).toEqual([
+      { method: "toThread", threadId: "thr_next" },
+      { method: "toThread", threadId: "thr_last" },
     ]);
 
     const focusTraversal = new KeyboardEvent("keydown", {
@@ -4334,7 +4359,7 @@ describe("Chat Tabs", () => {
     });
     window.dispatchEvent(focusTraversal);
     expect(focusTraversal.defaultPrevented).toBe(false);
-    expect(slot.inspection.sidebarActionCalls).toHaveLength(2);
+    expect(slot.inspection.navigateCalls).toHaveLength(2);
   });
 
   it("handles behavior 22", async () => {
@@ -4381,6 +4406,7 @@ describe("Chat Tabs", () => {
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(false);
     expect(slot.inspection.sidebarActionCalls).toEqual([]);
+    expect(slot.inspection.navigateCalls).toEqual([]);
   });
 
   it("handles behavior 23", async () => {
@@ -4446,9 +4472,7 @@ describe("Chat Tabs", () => {
     await waitFor(() => {
       expect(state.entries.map((entry) => entry.threadId)).toEqual(["thr_next"]);
     });
-    expect(slot.inspection.sidebarActionCalls).toEqual([
-      { method: "open", threadId: "thr_next", options: undefined },
-    ]);
+    expect(slot.inspection.navigateCalls).toEqual([{ method: "toThread", threadId: "thr_next" }]);
   });
 
   it("handles behavior 24", async () => {
@@ -4519,9 +4543,7 @@ describe("Chat Tabs", () => {
     await waitFor(() => {
       expect(state.entries.map((entry) => entry.threadId)).toEqual(["thr_next"]);
     });
-    expect(slot.inspection.sidebarActionCalls).toEqual([
-      { method: "open", threadId: "thr_next", options: undefined },
-    ]);
+    expect(slot.inspection.navigateCalls).toEqual([{ method: "toThread", threadId: "thr_next" }]);
   });
 
   it("handles behavior 25", async () => {

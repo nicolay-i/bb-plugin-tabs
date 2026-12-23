@@ -3,7 +3,9 @@ import * as Dialog from "@radix-ui/react-dialog";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
   useRpc,
+  useBbNavigate,
   experimental_useSidebarThreadActions,
+  type BbNavigate,
   type PluginRpcClient,
   type PluginSidebarThreadActions,
 } from "@get-bb/plugin-sdk/app";
@@ -33,6 +35,7 @@ export async function switchWorkspaceAndRestore({
   currentThreadId,
   rpc,
   threadActions,
+  navigate,
   locale,
   select = true,
 }: {
@@ -40,6 +43,7 @@ export async function switchWorkspaceAndRestore({
   currentThreadId: string | null;
   rpc: PluginRpcClient<typeof rpcContract>;
   threadActions: PluginSidebarThreadActions;
+  navigate: BbNavigate;
   locale: PluginLocale;
   select?: boolean;
 }) {
@@ -70,7 +74,7 @@ export async function switchWorkspaceAndRestore({
       if (target) {
         store.rememberActive(workspaceId, target.threadId);
         store.unparkRoute(target.threadId);
-        if (target.threadId !== currentThreadId) threadActions.open(target.threadId);
+        if (target.threadId !== currentThreadId) navigate.toThread(target.threadId);
       } else {
         store.unparkRoute(null);
         threadActions.openNewThread({ focusPrompt: true });
@@ -96,6 +100,7 @@ export function WorkspaceSwitcher({
   const store = workspaceSelectionStore();
   const rpc = useRpc<typeof rpcContract>();
   const threadActions = experimental_useSidebarThreadActions();
+  const navigate = useBbNavigate();
   const nameId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -176,7 +181,15 @@ export function WorkspaceSwitcher({
   };
 
   const switchWorkspace = (workspaceId: string, select = true) =>
-    switchWorkspaceAndRestore({ workspaceId, currentThreadId, rpc, threadActions, locale, select });
+    switchWorkspaceAndRestore({
+      workspaceId,
+      currentThreadId,
+      rpc,
+      threadActions,
+      navigate,
+      locale,
+      select,
+    });
 
   const captureNavigation = () => {
     store.observeRoute(currentThreadId);

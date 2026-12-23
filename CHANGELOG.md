@@ -2,6 +2,12 @@
 
 All notable changes to Chat Tabs are documented here.
 
+## Unreleased
+
+### Fixed
+
+- Open tabs of hidden chats, such as side chats, that are missing from the sidebar: clicking such a tab used to do nothing.
+
 ## 0.1.18
 
 ### Changed
