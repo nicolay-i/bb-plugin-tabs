@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-tabs",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "description": "Keep your agent chats in tabs and see at a glance which one is waiting for you.",
   "license": "MIT",
   "repository": {
