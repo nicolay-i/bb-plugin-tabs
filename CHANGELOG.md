@@ -2,6 +2,12 @@
 
 All notable changes to Chat Tabs are documented here.
 
+## Unreleased
+
+### Changed
+
+- Hide deleted chats from the chat list history; archived chats stay there struck through, since they can be restored.
+
 ## 0.1.19
 
 ### Fixed

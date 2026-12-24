@@ -2301,10 +2301,8 @@ describe("Chat Tabs", () => {
     if (menu === null) throw new Error("Tab list submenu did not open");
 
     const archivedItem = menu.querySelector<HTMLElement>('[data-thread-id="thr_archived"]');
-    const deletedItem = menu.querySelector<HTMLElement>('[data-thread-id="thr_deleted"]');
-    if (archivedItem === null || deletedItem === null) {
-      throw new Error("Unavailable history entries were not found");
-    }
+    if (archivedItem === null) throw new Error("Archived history entry was not found");
+    expect(menu.querySelector('[data-thread-id="thr_deleted"]')).toBeNull();
 
     expect(archivedItem.dataset.unavailable).toBe("archived");
     expect(archivedItem.hasAttribute("data-disabled")).toBe(true);
@@ -2316,18 +2314,7 @@ describe("Chat Tabs", () => {
     ).toBe("archived");
     expect(archivedItem.textContent).toContain("Archived");
 
-    expect(deletedItem.dataset.unavailable).toBe("deleted");
-    expect(deletedItem.hasAttribute("data-disabled")).toBe(true);
-    expect(deletedItem.getAttribute("aria-label")).toContain("Deleted");
-    expect(deletedItem.querySelector("svg")).toBeNull();
-    expect(deletedItem.getAttribute("data-selected")).not.toBe("true");
-    expect(
-      deletedItem.querySelector(".bb-chat-tabs-list-menu-title")?.getAttribute("data-unavailable"),
-    ).toBe("deleted");
-    expect(deletedItem.textContent).toContain("Deleted");
-
     fireEvent.click(archivedItem);
-    fireEvent.click(deletedItem);
     expect(slot.inspection.sidebarActionCalls).toEqual([]);
     expect(slot.inspection.navigateCalls).toEqual([]);
   });

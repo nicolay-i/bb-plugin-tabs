@@ -1040,14 +1040,17 @@ function buildPresentedHistoryTabs(
   return buildPresentedTabs(
     {
       version: 1,
-      entries: history.entries.map((entry) => ({
-        threadId: entry.threadId,
-        projectId: entry.projectId,
-        title: entry.title,
-        ...(entry.parentThreadId ? { parentThreadId: entry.parentThreadId } : {}),
-        pinned: false,
-        openedAt: entry.visitedAt,
-      })),
+      // Deletion is final, so deleted chats leave the list; archived ones stay as tombstones.
+      entries: history.entries
+        .filter((entry) => entry.unavailableReason !== "deleted")
+        .map((entry) => ({
+          threadId: entry.threadId,
+          projectId: entry.projectId,
+          title: entry.title,
+          ...(entry.parentThreadId ? { parentThreadId: entry.parentThreadId } : {}),
+          pinned: false,
+          openedAt: entry.visitedAt,
+        })),
     },
     projects,
     workIndex,
@@ -1820,7 +1823,6 @@ function ChatTabsOverlay() {
     const seen = new Set<string>();
     return [...menuPinnedTabs, ...menuHistoryTabs].filter((tab) => {
       if (
-        tab.unavailableReason === "deleted" ||
         (tab.unavailableReason === "archived" && !searchArchivedChats) ||
         seen.has(tab.entry.threadId)
       )
