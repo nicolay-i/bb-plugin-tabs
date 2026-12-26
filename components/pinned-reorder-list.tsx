@@ -33,10 +33,18 @@ export function PinnedReorderList({
   locale?: PluginLocale;
 }) {
   const rowsRef = useRef<HTMLLIElement[]>([]);
-  const gestureRef = useRef<{ startY: number; mids: number[]; height: number } | null>(null);
+  // Gesture lives in a ref: touch moves can arrive before React re-renders the drag state.
+  const gestureRef = useRef<(Drag & { startY: number; mids: number[]; height: number }) | null>(
+    null,
+  );
+  // Moves are addressed by neighbour, so they must reach the server in drop order.
+  const savesRef = useRef<{ chain: Promise<unknown>; count: number }>({
+    chain: Promise.resolve(),
+    count: 0,
+  });
   const focusRef = useRef<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
-  // Holds the dropped order until the saved state arrives, so rows do not snap back.
+  // Holds the dropped order until every queued move is saved, so rows do not snap back.
   const [pending, setPending] = useState<readonly PinnedReorderItem[] | null>(null);
   const items = pending ?? tabs;
 
@@ -57,17 +65,26 @@ export function PinnedReorderList({
     const next = items.filter((_, index) => index !== from);
     next.splice(to, 0, source);
     setPending(next);
-    void onMove(source.threadId, target.threadId, to > from ? "after" : "before").finally(() =>
-      setPending(null),
-    );
+    const saves = savesRef.current;
+    saves.count += 1;
+    saves.chain = saves.chain
+      .then(() => onMove(source.threadId, target.threadId, to > from ? "after" : "before"))
+      .catch(() => undefined)
+      .finally(() => {
+        saves.count -= 1;
+        if (saves.count === 0) setPending(null);
+      });
   };
 
   const startDrag = (index: number, event: PointerEvent<HTMLButtonElement>) => {
-    if (event.button !== 0 || pending !== null) return;
+    if (event.button !== 0) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     const rects = rowsRef.current.slice(0, items.length).map((row) => row.getBoundingClientRect());
     gestureRef.current = {
+      from: index,
+      to: index,
+      dy: 0,
       startY: event.clientY,
       mids: rects.map((rect) => rect.top + rect.height / 2),
       height: rects[index]?.height ?? 0,
@@ -77,17 +94,19 @@ export function PinnedReorderList({
 
   const moveDrag = (event: PointerEvent<HTMLButtonElement>) => {
     const gesture = gestureRef.current;
-    if (gesture === null || drag === null) return;
-    const dy = event.clientY - gesture.startY;
-    const center = (gesture.mids[drag.from] ?? 0) + dy;
-    const to = gesture.mids.filter((mid, index) => index !== drag.from && mid < center).length;
-    setDrag({ from: drag.from, to, dy });
+    if (gesture === null) return;
+    const { from } = gesture;
+    gesture.dy = event.clientY - gesture.startY;
+    const center = (gesture.mids[from] ?? 0) + gesture.dy;
+    gesture.to = gesture.mids.filter((mid, index) => index !== from && mid < center).length;
+    setDrag({ from, to: gesture.to, dy: gesture.dy });
   };
 
   const endDrag = (save: boolean) => {
+    const gesture = gestureRef.current;
     gestureRef.current = null;
-    if (drag !== null && save) commit(drag.from, drag.to);
     setDrag(null);
+    if (gesture !== null && save) commit(gesture.from, gesture.to);
   };
 
   const shiftOf = (index: number) => {
@@ -127,7 +146,7 @@ export function PinnedReorderList({
               // The menu would otherwise move focus to the next item instead.
               event.preventDefault();
               event.stopPropagation();
-              if (to < 0 || to >= items.length || pending !== null) return;
+              if (to < 0 || to >= items.length) return;
               focusRef.current = tab.threadId;
               commit(index, to);
             }}
