@@ -182,7 +182,9 @@
     "New project name": "Новое название проекта",
     "Enter a name between 1 and 200 characters.": "Введите название длиной от 1 до 200 символов.",
     "Could not rename the project.": "Не удалось переименовать проект.",
-    "Enter at most 32 characters, without control characters.": "Не более 32 символов, без управляющих символов."
+    "Enter at most 32 characters, without control characters.": "Не более 32 символов, без управляющих символов.",
+    "Reorder tabs": "Изменить порядок",
+    "Move “{title}”": "Переместить «{title}»"
   },
   "de": {
     "Open tab {number}": "Tab {number} öffnen",
@@ -367,7 +369,9 @@
     "New project name": "Neuer Projektname",
     "Enter a name between 1 and 200 characters.": "Gib einen Namen mit 1 bis 200 Zeichen ein.",
     "Could not rename the project.": "Das Projekt konnte nicht umbenannt werden.",
-    "Enter at most 32 characters, without control characters.": "Höchstens 32 Zeichen, ohne Steuerzeichen."
+    "Enter at most 32 characters, without control characters.": "Höchstens 32 Zeichen, ohne Steuerzeichen.",
+    "Reorder tabs": "Reihenfolge ändern",
+    "Move “{title}”": "„{title}“ verschieben"
   },
   "es": {
     "Open tab {number}": "Abrir pestaña {number}",
@@ -552,7 +556,9 @@
     "New project name": "Nuevo nombre del proyecto",
     "Enter a name between 1 and 200 characters.": "Escribe un nombre de entre 1 y 200 caracteres.",
     "Could not rename the project.": "No se pudo cambiar el nombre del proyecto.",
-    "Enter at most 32 characters, without control characters.": "Como máximo 32 caracteres, sin caracteres de control."
+    "Enter at most 32 characters, without control characters.": "Como máximo 32 caracteres, sin caracteres de control.",
+    "Reorder tabs": "Cambiar orden",
+    "Move “{title}”": "Mover «{title}»"
   },
   "pt-BR": {
     "Open tab {number}": "Abrir aba {number}",
@@ -737,7 +743,9 @@
     "New project name": "Novo nome do projeto",
     "Enter a name between 1 and 200 characters.": "Digite um nome com 1 a 200 caracteres.",
     "Could not rename the project.": "Não foi possível renomear o projeto.",
-    "Enter at most 32 characters, without control characters.": "No máximo 32 caracteres, sem caracteres de controle."
+    "Enter at most 32 characters, without control characters.": "No máximo 32 caracteres, sem caracteres de controle.",
+    "Reorder tabs": "Reordenar abas",
+    "Move “{title}”": "Mover “{title}”"
   },
   "fr": {
     "Open tab {number}": "Ouvrir l’onglet {number}",
@@ -922,7 +930,9 @@
     "New project name": "Nouveau nom du projet",
     "Enter a name between 1 and 200 characters.": "Saisissez un nom de 1 à 200 caractères.",
     "Could not rename the project.": "Impossible de renommer le projet.",
-    "Enter at most 32 characters, without control characters.": "32 caractères au maximum, sans caractères de contrôle."
+    "Enter at most 32 characters, without control characters.": "32 caractères au maximum, sans caractères de contrôle.",
+    "Reorder tabs": "Réorganiser les onglets",
+    "Move “{title}”": "Déplacer « {title} »"
   },
   "hi": {
     "Open tab {number}": "टैब {number} खोलें",
@@ -1107,7 +1117,9 @@
     "New project name": "प्रोजेक्ट का नया नाम",
     "Enter a name between 1 and 200 characters.": "1 से 200 वर्णों का नाम दर्ज करें।",
     "Could not rename the project.": "प्रोजेक्ट का नाम नहीं बदला जा सका।",
-    "Enter at most 32 characters, without control characters.": "अधिकतम 32 वर्ण, नियंत्रण वर्णों के बिना।"
+    "Enter at most 32 characters, without control characters.": "अधिकतम 32 वर्ण, नियंत्रण वर्णों के बिना।",
+    "Reorder tabs": "टैब का क्रम बदलें",
+    "Move “{title}”": "“{title}” को खिसकाएँ"
   },
   "zh-CN": {
     "Open tab {number}": "打开标签页 {number}",
@@ -1292,7 +1304,9 @@
     "New project name": "新项目名称",
     "Enter a name between 1 and 200 characters.": "请输入 1 到 200 个字符的名称。",
     "Could not rename the project.": "无法重命名项目。",
-    "Enter at most 32 characters, without control characters.": "最多 32 个字符，不含控制字符。"
+    "Enter at most 32 characters, without control characters.": "最多 32 个字符，不含控制字符。",
+    "Reorder tabs": "调整标签顺序",
+    "Move “{title}”": "移动“{title}”"
   },
   "ar": {
     "Open tab {number}": "فتح علامة التبويب {number}",
@@ -1477,7 +1491,9 @@
     "New project name": "الاسم الجديد للمشروع",
     "Enter a name between 1 and 200 characters.": "أدخل اسمًا يتراوح بين 1 و200 حرف.",
     "Could not rename the project.": "تعذّرت إعادة تسمية المشروع.",
-    "Enter at most 32 characters, without control characters.": "32 حرفًا كحد أقصى، دون أحرف تحكم."
+    "Enter at most 32 characters, without control characters.": "32 حرفًا كحد أقصى، دون أحرف تحكم.",
+    "Reorder tabs": "إعادة ترتيب علامات التبويب",
+    "Move “{title}”": "نقل “{title}”"
   },
   "ja": {
     "Open tab {number}": "タブ {number} を開く",
@@ -1662,7 +1678,9 @@
     "New project name": "新しいプロジェクト名",
     "Enter a name between 1 and 200 characters.": "1〜200 文字の名前を入力してください。",
     "Could not rename the project.": "プロジェクト名を変更できませんでした。",
-    "Enter at most 32 characters, without control characters.": "32 文字以内で、制御文字は使用できません。"
+    "Enter at most 32 characters, without control characters.": "32 文字以内で、制御文字は使用できません。",
+    "Reorder tabs": "タブの並べ替え",
+    "Move “{title}”": "「{title}」を移動"
   },
   "id": {
     "Open tab {number}": "Buka tab {number}",
@@ -1847,7 +1865,9 @@
     "New project name": "Nama proyek baru",
     "Enter a name between 1 and 200 characters.": "Masukkan nama sepanjang 1 hingga 200 karakter.",
     "Could not rename the project.": "Tidak dapat mengganti nama proyek.",
-    "Enter at most 32 characters, without control characters.": "Maksimal 32 karakter, tanpa karakter kontrol."
+    "Enter at most 32 characters, without control characters.": "Maksimal 32 karakter, tanpa karakter kontrol.",
+    "Reorder tabs": "Ubah urutan tab",
+    "Move “{title}”": "Pindahkan “{title}”"
   },
   "tr": {
     "Open tab {number}": "{number}. sekmeyi aç",
@@ -2032,7 +2052,9 @@
     "New project name": "Yeni proje adı",
     "Enter a name between 1 and 200 characters.": "1 ile 200 karakter arasında bir ad girin.",
     "Could not rename the project.": "Proje yeniden adlandırılamadı.",
-    "Enter at most 32 characters, without control characters.": "En fazla 32 karakter, denetim karakteri olmadan."
+    "Enter at most 32 characters, without control characters.": "En fazla 32 karakter, denetim karakteri olmadan.",
+    "Reorder tabs": "Sekmeleri yeniden sırala",
+    "Move “{title}”": "“{title}” öğesini taşı"
   },
   "ko": {
     "Open tab {number}": "탭 {number} 열기",
@@ -2217,7 +2239,9 @@
     "New project name": "새 프로젝트 이름",
     "Enter a name between 1 and 200 characters.": "1~200자 사이의 이름을 입력하세요.",
     "Could not rename the project.": "프로젝트 이름을 변경할 수 없습니다.",
-    "Enter at most 32 characters, without control characters.": "최대 32자, 제어 문자는 사용할 수 없습니다."
+    "Enter at most 32 characters, without control characters.": "최대 32자, 제어 문자는 사용할 수 없습니다.",
+    "Reorder tabs": "탭 순서 변경",
+    "Move “{title}”": "“{title}” 이동"
   },
   "vi": {
     "Open tab {number}": "Mở thẻ {number}",
@@ -2402,7 +2426,9 @@
     "New project name": "Tên dự án mới",
     "Enter a name between 1 and 200 characters.": "Nhập tên dài từ 1 đến 200 ký tự.",
     "Could not rename the project.": "Không thể đổi tên dự án.",
-    "Enter at most 32 characters, without control characters.": "Tối đa 32 ký tự, không có ký tự điều khiển."
+    "Enter at most 32 characters, without control characters.": "Tối đa 32 ký tự, không có ký tự điều khiển.",
+    "Reorder tabs": "Sắp xếp lại tab",
+    "Move “{title}”": "Di chuyển “{title}”"
   },
   "it": {
     "Open tab {number}": "Apri scheda {number}",
@@ -2587,6 +2613,8 @@
     "New project name": "Nuovo nome del progetto",
     "Enter a name between 1 and 200 characters.": "Inserisci un nome da 1 a 200 caratteri.",
     "Could not rename the project.": "Impossibile rinominare il progetto.",
-    "Enter at most 32 characters, without control characters.": "Al massimo 32 caratteri, senza caratteri di controllo."
+    "Enter at most 32 characters, without control characters.": "Al massimo 32 caratteri, senza caratteri di controllo.",
+    "Reorder tabs": "Riordina schede",
+    "Move “{title}”": "Sposta “{title}”"
   }
 }

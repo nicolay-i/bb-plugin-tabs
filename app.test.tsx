@@ -309,6 +309,84 @@ describe("Chat Tabs", () => {
       restoreMedia();
     }
   });
+  it("reorders pinned tabs from a compact-only mode opened from the tab menu", async () => {
+    const restoreMedia = installMatchMedia(true);
+    try {
+      let state: TabsState = {
+        version: 1,
+        entries: ["First", "Second", "Third"].map((title, index) => ({
+          threadId: title.toLowerCase(),
+          projectId: "p",
+          title,
+          pinned: true,
+          openedAt: index + 1,
+        })),
+      };
+      const slot = renderSlot<{}, typeof rpcContract>(
+        app.appOverlays[0]!,
+        {},
+        {
+          settings: { language: "English" },
+          context: { projectId: "p", threadId: "first" },
+          sidebarThreads: {
+            projects: [{ id: "p", name: "Project", isPersonal: false }],
+            threads: ["First", "Second", "Third"].map((title) =>
+              sidebarThread(title.toLowerCase(), "p", title),
+            ),
+          },
+          rpc: {
+            tabs_list: () => ({ state }),
+            tabs_move: ({ sourceThreadId, targetThreadId, position }) => {
+              state = movePinnedTab(state, sourceThreadId, targetThreadId, position);
+              return { state };
+            },
+          },
+        },
+      );
+      fireEvent.contextMenu(await slot.findByRole("button", { name: "First" }));
+      fireEvent.click(await slot.findByRole("menuitem", { name: "Reorder tabs" }));
+      const handle = await slot.findByRole("button", { name: "Move “First”" });
+      expect(slot.queryByRole("searchbox")).toBeNull();
+      expect(slot.queryByText("History")).toBeNull();
+      fireEvent.keyDown(handle, { key: "ArrowDown" });
+      await waitFor(() =>
+        expect(state.entries.map((entry) => entry.threadId)).toEqual(["second", "first", "third"]),
+      );
+      fireEvent.click(slot.getByRole("button", { name: "Done" }));
+      await waitFor(() => expect(slot.queryByRole("button", { name: "Move “First”" })).toBeNull());
+      expect(slot.inspection.navigateCalls).toEqual([]);
+    } finally {
+      restoreMedia();
+    }
+  });
+  it("keeps tab reordering on the desktop strip, not in the tab menu", async () => {
+    const state: TabsState = {
+      version: 1,
+      entries: ["First", "Second"].map((title, index) => ({
+        threadId: title.toLowerCase(),
+        projectId: "p",
+        title,
+        pinned: true,
+        openedAt: index + 1,
+      })),
+    };
+    const slot = renderSlot<{}, typeof rpcContract>(
+      app.appOverlays[0]!,
+      {},
+      {
+        settings: { language: "English" },
+        context: { projectId: "p", threadId: "first" },
+        sidebarThreads: {
+          projects: [{ id: "p", name: "Project", isPersonal: false }],
+          threads: [sidebarThread("first", "p", "First"), sidebarThread("second", "p", "Second")],
+        },
+        rpc: { tabs_list: () => ({ state }) },
+      },
+    );
+    fireEvent.contextMenu(await slot.findByRole("button", { name: "First" }));
+    await slot.findByRole("menuitem", { name: "Copy link" });
+    expect(slot.queryByRole("menuitem", { name: "Reorder tabs" })).toBeNull();
+  });
   it("moves the subthread button into the tab menu on compact layouts", async () => {
     const restoreMedia = installMatchMedia(true);
     try {

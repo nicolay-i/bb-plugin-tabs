@@ -2,6 +2,12 @@
 
 All notable changes to Chat Tabs are documented here.
 
+## Unreleased
+
+### Added
+
+- Reorder pinned tabs on phones: long-press a pinned tab and choose “Reorder tabs”, then drag the handles. Each move is saved at once.
+
 ## 0.1.20
 
 ### Changed

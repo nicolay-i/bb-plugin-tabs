@@ -999,6 +999,74 @@ body:is(body, #bb-chat-tabs-overlay)[data-bb-chat-tabs-layout~="no-overflow"] {
   background: transparent;
 }
 
+.bb-chat-tabs-reorder-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bb-chat-tabs-reorder-done {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: var(--muted);
+  border-radius: 0.25rem;
+}
+
+.bb-chat-tabs-reorder-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bb-chat-tabs-reorder-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.25rem;
+  padding-inline-end: 0.5rem;
+  border-radius: 0.25rem;
+  user-select: none;
+}
+
+.bb-chat-tabs-reorder-list[data-dragging="true"] .bb-chat-tabs-reorder-row:not([data-dragged]) {
+  transition: transform 150ms ease;
+}
+
+.bb-chat-tabs-reorder-row[data-dragged="true"] {
+  position: relative;
+  z-index: 1;
+  background: var(--muted);
+  box-shadow: 0 2px 8px color-mix(in oklch, var(--foreground) 15%, transparent);
+}
+
+/* Only the handle captures touch, so the rest of the list still scrolls. */
+.bb-chat-tabs-reorder-handle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--muted-foreground);
+  border-radius: 0.25rem;
+  cursor: grab;
+  touch-action: none;
+}
+
+.bb-chat-tabs-reorder-handle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-chat-tabs-reorder-list[data-dragging="true"] .bb-chat-tabs-reorder-row:not([data-dragged]) {
+    transition: none;
+  }
+}
+
 .bb-chat-tabs-subthread-badge {
   display: inline-flex;
   flex: 0 0 auto;

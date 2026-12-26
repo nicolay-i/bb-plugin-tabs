@@ -62,6 +62,8 @@ interface TabActionsContextMenuProps {
   onMarkUnread: (entry: TabEntry) => void;
   onRename: (target: RenameTabTarget) => void;
   onSetPinned: (entry: TabEntry, pinned: boolean) => void;
+  /** Compact layouts only: the strip cannot drag-reorder there. */
+  onReorder?: () => void;
   project?: TabProjectActions;
   /** Narrow/touch layouts: expand submenus inside the menu instead of a flyout that can leave the screen. */
   inlineSubmenus?: boolean;
@@ -85,6 +87,7 @@ export function TabActionsContextMenu({
   onMarkUnread,
   onRename,
   onSetPinned,
+  onReorder,
   project,
   inlineSubmenus = false,
   title,
@@ -146,6 +149,17 @@ export function TabActionsContextMenu({
             <Icon name={isPinned ? "PinOff" : "Pin"} aria-hidden />
             {isPinned ? t("Unpin") : t("Pin")}
           </ContextMenu.Item>
+          {onReorder === undefined ? null : (
+            <ContextMenu.Item
+              className="bb-chat-tab-context-menu-item"
+              onSelect={() => {
+                afterClose.current = onReorder;
+              }}
+            >
+              <Icon name="ArrowUpDown" aria-hidden />
+              {t("Reorder tabs")}
+            </ContextMenu.Item>
+          )}
           <ContextMenu.Item
             className="bb-chat-tab-context-menu-item"
             onSelect={() => onSetFavorite(entry, !isFavorite)}
